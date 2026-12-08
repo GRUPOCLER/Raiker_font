@@ -1,17 +1,17 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { req, money } from "./api.js";
+import { req, money, fecha } from "./api.js";
 import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
 
 const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["admin", "Administrador"]];
 
 export default function Admin() {
   const [tab, setTab] = useState("usuarios");
-  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"]];
+  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"]];
   return (<>
     <div className="cl-pagehead"><h1>Administración</h1></div>
     <div className="cl-tabs" role="tablist">{T.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div style={{ paddingTop: 16 }}>
-      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}
+      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}
     </div></>);
 }
 
@@ -126,4 +126,44 @@ function Precios() {
     <p>Sube el Excel o CSV exportado de la plataforma. Debe traer una columna <strong>SKU</strong> y una <strong>Precio</strong> (IVA incluido) en la primera fila. Mientras no haya lista, la sucursal captura el precio a mano.</p>
     <label className="cl-btn cl-btn--primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>{ocupado ? "Importando..." : "Elegir archivo de precios"}<input type="file" accept=".xlsx,.csv" hidden onChange={subir} disabled={ocupado} /></label>
     {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> precios actualizados, <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
+}
+
+const VACIA = { nombre: "", tipo: "familia", clave: "", pct: "", desde: "", hasta: "", activo: true };
+
+function Preautorizados() {
+  const toast = useToast();
+  const [rs, setRs] = useState(null); const [arbol, setArbol] = useState([]); const [m, setM] = useState(null);
+  const cargar = useCallback(() => { req("/api/preautorizados").then(setRs); }, []);
+  useEffect(() => { cargar(); req("/api/catalogo/arbol").then(setArbol); }, [cargar]);
+  if (!rs) return <Cargando />;
+  return (<>
+    <p className="cl-muted">Si el descuento que pide la sucursal cae dentro de uno vigente, la solicitud se autoriza sola y pasa al encargado. Prioridad: SKU, luego grupo de producto, luego categoría. Si supera el tope de márgenes, siempre pasa al gerente.</p>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}><button className="cl-btn" onClick={() => setM({ ...VACIA })}>Nuevo preautorizado</button></div>
+    {rs.length === 0 ? <p>Aún no hay descuentos preautorizados.</p> : (
+      <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Nombre</th><th>Aplica a</th><th className="cl-num">Máx.</th><th>Vigencia</th><th>Estatus</th><th></th></tr></thead>
+        <tbody>{rs.map((r) => <tr key={r.id}><td>{r.nombre}</td><td>{{ sku: "SKU", familia: "Grupo", grupo: "Categoría" }[r.tipo]} {r.clave}</td><td className="cl-num">{r.pct} %</td>
+          <td>{r.desde || r.hasta ? `${r.desde ? fecha(r.desde + "T12:00:00") : "Sin inicio"} al ${r.hasta ? fecha(r.hasta + "T12:00:00") : "sin fin"}` : "Sin fechas"}</td>
+          <td><span className={"cl-badge cl-badge--" + (r.activo ? "completado" : "neutro")}>{r.activo ? "Activo" : "Inactivo"}</span></td>
+          <td><button className="cl-btn cl-btn--ghost" onClick={() => setM({ ...r, pct: String(r.pct), desde: r.desde || "", hasta: r.hasta || "" })}>Editar</button></td></tr>)}</tbody></table></div>)}
+    {m && <PreModal r={m} arbol={arbol} onClose={() => setM(null)} onOk={() => { setM(null); toast("ok", "Preautorizado guardado"); cargar(); }} />}
+  </>);
+}
+
+function PreModal({ r, arbol, onClose, onOk }) {
+  const [f, setF] = useState(r); const [e, setE] = useState("");
+  const set = (k) => (x) => setF({ ...f, [k]: x.target.value });
+  async function go() {
+    setE("");
+    try { await req(f.id ? "/api/admin/preautorizados/" + f.id : "/api/admin/preautorizados", { method: f.id ? "PUT" : "POST", body: { nombre: f.nombre, tipo: f.tipo, clave: f.clave, pct: parseFloat(f.pct), desde: f.desde || null, hasta: f.hasta || null, activo: f.activo } }); onOk(); }
+    catch (x) { setE(x.mensaje); }
+  }
+  const opciones = f.tipo === "grupo" ? arbol.map((g) => g.grupo) : f.tipo === "familia" ? arbol.flatMap((g) => g.familias) : null;
+  return <Modal titulo={f.id ? "Editar preautorizado" : "Nuevo preautorizado"} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={go}>Guardar preautorizado</button></>}>
+    <Campo label="Nombre" id="pn"><input id="pn" className="cl-input" placeholder="Ej. Promoción de motosierras" value={f.nombre} onChange={set("nombre")} /></Campo>
+    <Campo label="Aplica a" id="pt"><select id="pt" className="cl-input" value={f.tipo} onChange={(x) => setF({ ...f, tipo: x.target.value, clave: "" })}><option value="familia">Grupo de producto</option><option value="grupo">Categoría</option><option value="sku">SKU</option></select></Campo>
+    <Campo label={f.tipo === "sku" ? "SKU exacto" : "Elegir"} id="pc">{opciones ? <select id="pc" className="cl-input" value={f.clave} onChange={set("clave")}><option value="">Elegir</option>{[...new Set(opciones)].map((o) => <option key={o} value={o}>{o}</option>)}</select> : <input id="pc" className="cl-input" value={f.clave} onChange={set("clave")} />}</Campo>
+    <Campo label="Descuento máximo (%)" id="pp"><input id="pp" className="cl-input" inputMode="decimal" value={f.pct} onChange={set("pct")} /></Campo>
+    <div className="rk-row"><Campo label="Vigente desde (opcional)" id="pd"><input id="pd" type="date" className="cl-input" value={f.desde} onChange={set("desde")} /></Campo><Campo label="Vigente hasta (opcional)" id="ph"><input id="ph" type="date" className="cl-input" value={f.hasta} onChange={set("hasta")} /></Campo></div>
+    <Campo label="Estatus" id="pa"><select id="pa" className="cl-input" value={f.activo ? "1" : "0"} onChange={(x) => setF({ ...f, activo: x.target.value === "1" })}><option value="1">Activo</option><option value="0">Inactivo</option></select></Campo>
+    {e && <span className="cl-error">{e}</span>}</Modal>;
 }

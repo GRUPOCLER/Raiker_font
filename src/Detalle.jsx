@@ -29,13 +29,14 @@ export default function Detalle({ yo }) {
       {s.estado === "rechazada" && <div className="rk-aviso"><strong>Motivo del rechazo:</strong> {s.motivo_rechazo}{s.corregida_en && <> · Corregida en {s.corregida_en}</>}</div>}
       {s.estado === "vencida" && <div className="rk-aviso">La autorización venció el {fecha(s.vence_en)} sin aplicarse. La sucursal debe solicitar de nuevo.</div>}
       {s.estado === "autorizada" && <div className="rk-aviso">Vence hoy a las 23:59 si no se aplica.</div>}
+      {s.preautorizada && <div className="rk-ok">Descuento preautorizado: se autorizó automáticamente al capturarse, sin pasar por el gerente.</div>}
       {s.exceso_confirmado && <div className="rk-aviso">El monto autorizado excede el máximo por margen ({money(s.limite_monto)}); el gerente lo confirmó.</div>}
       {s.previa_folio && <p className="cl-muted">Corrige la solicitud <Link to={"/solicitud/" + (s.previa_id)}>{s.previa_folio}</Link>.</p>}
       <div className="cl-card" style={{ padding: 16 }}>
         <div className="cl-formgrid">
           <Dato k="Sucursal" v={s.sucursal} /><Dato k="Capturó" v={s.creada_por} /><Dato k="Fecha" v={fechaHora(s.creada_en)} />
           <Dato k="Cliente" v={s.cliente} /><Dato k="Teléfono" v={s.telefono} /><Dato k="Correo" v={s.correo} />
-          <Dato k="RFC" v={s.rfc} /><Dato k="Ciudad" v={s.ciudad} /><Dato k="Comentario de la sucursal" v={s.comentario} />
+          <Dato k="RFC" v={s.rfc} /><Dato k="Código postal" v={s.cp} /><Dato k="Comentario de la sucursal" v={s.comentario} />
         </div>
       </div>
       <h2 className="rk-sec">Productos</h2>
@@ -101,11 +102,11 @@ function Aplicar({ s, onClose, onOk }) {
 }
 
 function Datos({ s, onClose, onOk }) {
-  const [f, setF] = useState({ cliente: s.cliente, telefono: s.telefono, correo: s.correo || "", rfc: s.rfc || "", ciudad: s.ciudad || "" }); const [e, setE] = useState("");
+  const [f, setF] = useState({ cliente: s.cliente, telefono: s.telefono, correo: s.correo || "", rfc: s.rfc || "", cp: s.cp || "" }); const [e, setE] = useState("");
   const set = (k) => (x) => setF({ ...f, [k]: x.target.value });
   async function go() { try { await req(`/api/solicitudes/${s.id}/datos`, { method: "PUT", body: f }); onOk(); } catch (x) { setE(x.mensaje); } }
   return <Modal titulo="Corregir datos del cliente" onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={go}>Guardar corrección</button></>}>
     <p className="cl-muted">El valor anterior queda en la bitácora.</p>
-    {["cliente", "telefono", "correo", "rfc", "ciudad"].map((k) => <Campo key={k} label={k[0].toUpperCase() + k.slice(1)} id={"d" + k}><input id={"d" + k} className="cl-input" value={f[k]} onChange={set(k)} /></Campo>)}
+    {[["cliente", "Cliente"], ["telefono", "Teléfono"], ["correo", "Correo"], ["rfc", "RFC"], ["cp", "Código postal"]].map(([k, t]) => <Campo key={k} label={t} id={"d" + k}><input id={"d" + k} className="cl-input" value={f[k]} onChange={set(k)} /></Campo>)}
     {e && <span className="cl-error">{e}</span>}</Modal>;
 }
