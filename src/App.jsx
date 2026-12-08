@@ -78,7 +78,6 @@ function Shell({ yo, salir, resumen, recargarYo }) {
       </header>
       <main className="cl-page">
         <div className="rk-wrap">
-          <div className="rk-hero"><h1>Solicitud de descuentos</h1><p>{r === "sucursal" ? "Registra la solicitud para tu cliente." : r === "gerente" ? "Valida las solicitudes de tu sucursal." : r === "encargado" ? "Aplica los descuentos autorizados de tu zona." : "Seguimiento de descuentos de las sucursales."}</p></div>
           <Routes>
             <Route path="/" element={r === "sucursal" || r === "gerente" ? <Lista vista="mias" yo={yo} /> : <Navigate to={inicio === "/" ? "/todas" : inicio} replace />} />
             <Route path="/nueva" element={<Nueva yo={yo} />} />

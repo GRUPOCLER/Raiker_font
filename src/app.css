@@ -15,14 +15,12 @@
 .rk-barra{height:10px;background:rgba(0,0,0,.08);border-radius:6px;overflow:hidden}
 .rk-barra>span{display:block;height:100%;background:var(--primary,#529e48)}
 .cl-modal{max-width:560px;width:calc(100% - 32px);max-height:90vh;overflow:auto}
-.rk-hero{background:linear-gradient(135deg,#14301a 0%,#2f6b16 100%);color:#fff;border-radius:16px;padding:24px 28px;margin:0 0 20px;border-bottom:4px solid var(--primary)}
-.rk-hero h1{margin:0 0 4px;font-size:28px;color:#fff}
-.rk-hero p{margin:0;color:#e5f1dc}
 .rk-cols{display:grid;grid-template-columns:minmax(300px,2fr) 3fr;gap:20px;align-items:start}
 @media(max-width:900px){.rk-cols{grid-template-columns:1fr}}
 .rk-panel{padding:20px;display:grid;gap:12px}
 .rk-panel h2{margin:0;font-size:18px}
 .rk-ok{border:1px solid var(--success);background:var(--success-soft);color:var(--success);padding:10px 12px;border-radius:8px}
-.rk-panel .cl-table{min-width:620px}
-.rk-panel .cl-table td:nth-child(2){min-width:200px}
+.rk-panel .cl-table td:nth-child(2){min-width:140px}
 .rk-panel .cl-table td:last-child{white-space:nowrap}
+.rk-panel .cl-table th,.rk-panel .cl-table td{padding:8px 6px}
+.rk-panel .cl-table .cl-btn{padding-left:8px;padding-right:8px}

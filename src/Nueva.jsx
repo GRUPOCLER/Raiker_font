@@ -59,14 +59,14 @@ export default function Nueva({ yo }) {
     if (!f.cliente.trim()) er.cliente = "Escribe el nombre o razón social";
     if (f.telefono.replace(/\D/g, "").length < 10) er.telefono = "Captura un teléfono de 10 dígitos";
     if (f.correo && !/^\S+@\S+\.\S+$/.test(f.correo)) er.correo = "El correo no parece válido";
-    if (!/^\d{5}$/.test(f.cp.trim())) er.cp = "El código postal tiene 5 dígitos";
+    if (f.cp.trim() && !/^\d{5}$/.test(f.cp.trim())) er.cp = "El código postal tiene 5 dígitos";
     if (!ps.length) er.ps = "Agrega al menos un producto";
     if (yo.rol === "admin" && !suc) er.suc = "Elige la sucursal";
     setErrs(er);
     if (Object.keys(er).length) return;
     setOcupado(true);
     try {
-      const r = await req("/api/solicitudes", { method: "POST", body: { ...f, cp: f.cp.trim(), correo: f.correo || null, rfc: f.rfc || null, comentario: f.comentario || null,
+      const r = await req("/api/solicitudes", { method: "POST", body: { ...f, cp: f.cp.trim() || null, correo: f.correo || null, rfc: f.rfc || null, comentario: f.comentario || null,
         previa_id: previa ? Number(previa) : null, sucursal_id: suc ? Number(suc) : null,
         partidas: ps.map((p) => ({ sku: p.sku, descripcion: p.descripcion, cantidad: parseFloat(p.cantidad), precio: parseFloat(p.precio) })) } });
       toast("ok", `Solicitud ${r.folio} enviada al gerente.`);
@@ -89,11 +89,11 @@ export default function Nueva({ yo }) {
           {yo.rol === "admin" && <Campo label="Sucursal" id="su" error={errs.suc}><select id="su" className="cl-input" value={suc} onChange={(e) => setSuc(e.target.value)}><option value="">Elegir</option>{sucs.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></Campo>}
           <Campo label="Nombre o razón social (obligatorio)" id="c" error={errs.cliente}><input id="c" className="cl-input" placeholder="Nombre completo" value={f.cliente} onChange={set("cliente")} aria-invalid={!!errs.cliente} /></Campo>
           <div className="rk-row">
-            <Campo label="Teléfono / WhatsApp (obligatorio)" id="t" error={errs.telefono}><input id="t" className="cl-input" inputMode="tel" placeholder="+52" value={f.telefono} onChange={set("telefono")} aria-invalid={!!errs.telefono} /></Campo>
+            <Campo label="Teléfono (obligatorio)" id="t" error={errs.telefono}><input id="t" className="cl-input" inputMode="tel" placeholder="+52" value={f.telefono} onChange={set("telefono")} aria-invalid={!!errs.telefono} /></Campo>
             <Campo label="Correo (recomendado)" id="m" error={errs.correo}><input id="m" className="cl-input" type="email" value={f.correo} onChange={set("correo")} /></Campo>
           </div>
           <div className="rk-row">
-            <Campo label="Código postal (obligatorio)" id="cp" error={errs.cp}><input id="cp" className="cl-input" inputMode="numeric" maxLength={5} placeholder="5 dígitos" value={f.cp} onChange={(e) => setF({ ...f, cp: e.target.value.replace(/\D/g, "") })} aria-invalid={!!errs.cp} /></Campo>
+            <Campo label="Código postal (opcional)" id="cp" error={errs.cp}><input id="cp" className="cl-input" inputMode="numeric" maxLength={5} placeholder="5 dígitos" value={f.cp} onChange={(e) => setF({ ...f, cp: e.target.value.replace(/\D/g, "") })} aria-invalid={!!errs.cp} /></Campo>
             <Campo label="RFC (opcional)" id="r"><input id="r" className="cl-input" value={f.rfc} onChange={set("rfc")} /></Campo>
           </div>
           <Campo label="Comentario de la sucursal (opcional)" id="co"><textarea id="co" className="cl-input" rows={3} placeholder="Ej. El cliente compra varias piezas" value={f.comentario} onChange={set("comentario")} /></Campo>
@@ -109,7 +109,7 @@ export default function Nueva({ yo }) {
           <Campo label="Producto" id="pr"><select id="pr" className="cl-input" value={prods.some((p) => p.sku === lin.sku) ? lin.sku : ""} onChange={(e) => elegir(e.target.value)}>
             <option value="">{prods.length ? "Elige un producto" : grupo ? "Sin productos" : "Elige una categoría o busca por SKU"}</option>{prods.map((p) => <option key={p.sku} value={p.sku}>{p.sku} · {p.descripcion.slice(0, 70)}</option>)}</select></Campo>
           <div className="rk-row">
-            <Campo label="SKU" id="sk"><input id="sk" className="cl-input" placeholder="Escribe el SKU o elige un producto" value={lin.sku} onChange={(e) => { setLin({ ...lin, sku: e.target.value, descripcion: "" }); setBuscar(e.target.value); }} /></Campo>
+            <Campo label="SKU" id="sk"><input id="sk" className="cl-input" placeholder="Escribe el SKU" value={lin.sku} onChange={(e) => { setLin({ ...lin, sku: e.target.value, descripcion: "" }); setBuscar(e.target.value); }} /></Campo>
             <Campo label="Cantidad" id="ca"><input id="ca" className="cl-input" inputMode="decimal" value={lin.cantidad} onChange={(e) => setLin({ ...lin, cantidad: e.target.value })} /></Campo>
             <Campo label="Precio unitario (MXN, con IVA)" id="pu"><input id="pu" className="cl-input" inputMode="decimal" value={lin.precio} onChange={(e) => setLin({ ...lin, precio: e.target.value })} /></Campo>
           </div>
@@ -120,12 +120,12 @@ export default function Nueva({ yo }) {
           {errs.ps && <span className="cl-error">{errs.ps}</span>}
           {ps.length > 0 && (
             <div className="cl-tablewrap" style={{ marginTop: 12 }}><table className="cl-table">
-              <thead><tr><th>SKU</th><th>Descripción</th><th className="cl-num">Cantidad</th><th className="cl-num">Precio</th><th className="cl-num">Importe</th><th></th></tr></thead>
+              <thead><tr><th>SKU</th><th>Descripción</th><th className="cl-num">Cant.</th><th className="cl-num">Precio</th><th className="cl-num">Importe</th><th></th></tr></thead>
               <tbody>{ps.map((p, i) => (
                 <tr key={p.sku}>
                   <td className="cl-folio">{p.sku}</td><td>{p.descripcion}</td>
-                  <td className="cl-num"><input className="cl-input" aria-label={"Cantidad " + p.sku} inputMode="decimal" style={{ width: 72 }} value={p.cantidad} onChange={(e) => cambia(i, "cantidad", e.target.value)} /></td>
-                  <td className="cl-num"><input className="cl-input" aria-label={"Precio " + p.sku} inputMode="decimal" style={{ width: 100 }} value={p.precio} onChange={(e) => cambia(i, "precio", e.target.value)} /></td>
+                  <td className="cl-num"><input className="cl-input" aria-label={"Cantidad " + p.sku} inputMode="decimal" style={{ width: 64 }} value={p.cantidad} onChange={(e) => cambia(i, "cantidad", e.target.value)} /></td>
+                  <td className="cl-num"><input className="cl-input" aria-label={"Precio " + p.sku} inputMode="decimal" style={{ width: 92 }} value={p.precio} onChange={(e) => cambia(i, "precio", e.target.value)} /></td>
                   <td className="cl-num">{money((parseFloat(p.cantidad) || 0) * (parseFloat(p.precio) || 0))}</td>
                   <td><button type="button" className="cl-btn cl-btn--ghost" onClick={() => setPs(ps.filter((_, j) => j !== i))}>Quitar</button></td>
                 </tr>))}</tbody>
