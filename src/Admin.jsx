@@ -91,26 +91,28 @@ function Márgenes() {
 
 function Catálogo() {
   const toast = useToast();
-  const [q, setQ] = useState(""); const [rev, setRev] = useState(true); const [d, setD] = useState(null); const [m, setM] = useState(null);
-  const cargar = useCallback(() => { const p = new URLSearchParams({ q, solo_revisar: rev }); req("/api/admin/catalogo?" + p).then(setD); }, [q, rev]);
+  const [q, setQ] = useState(""); const [rev, setRev] = useState(true); const [tp, setTp] = useState(""); const [d, setD] = useState(null); const [m, setM] = useState(null);
+  const cargar = useCallback(() => { const p = new URLSearchParams({ q, solo_revisar: rev, tipo: tp }); req("/api/admin/catalogo?" + p).then(setD); }, [q, rev, tp]);
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
   return (<>
     <div className="cl-filters"><div className="cl-field"><label htmlFor="cq">Buscar</label><input id="cq" className="cl-input" value={q} onChange={(x) => setQ(x.target.value)} /></div>
-      <div className="cl-field"><label htmlFor="cr">Mostrar</label><select id="cr" className="cl-input" value={rev ? "1" : "0"} onChange={(x) => setRev(x.target.value === "1")}><option value="1">Solo por revisar</option><option value="0">Todos</option></select></div></div>
+      <div className="cl-field"><label htmlFor="cr">Mostrar</label><select id="cr" className="cl-input" value={rev ? "1" : "0"} onChange={(x) => setRev(x.target.value === "1")}><option value="1">Solo por revisar</option><option value="0">Todos</option></select></div>
+      <div className="cl-field"><label htmlFor="ct">Tipo</label><select id="ct" className="cl-input" value={tp} onChange={(x) => setTp(x.target.value)}><option value="">Todos</option><option value="equipo">Equipos</option><option value="accesorio">Accesorios</option><option value="refaccion">Refacciones</option></select></div></div>
     {!d ? <Cargando /> : <>
       <p className="cl-muted">{d.por_revisar} productos por revisar (traducción automatica, sin familia clara o descripcion repetida).</p>
-      <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>SKU</th><th>Descripción</th><th>Grupo / familia</th><th className="cl-num">Lista</th><th></th></tr></thead>
-        <tbody>{d.items.map((p) => <tr key={p.sku}><td className="cl-folio">{p.sku}</td><td>{p.descripcion}</td><td>{p.grupo} / {p.familia}</td><td className="cl-num">{money(p.precio_lista)}</td><td><button className="cl-btn cl-btn--ghost" onClick={() => setM(p)}>Editar</button></td></tr>)}</tbody></table></div></>}
+      <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>SKU</th><th>Descripción</th><th>Tipo</th><th>Grupo / familia</th><th className="cl-num">Lista</th><th></th></tr></thead>
+        <tbody>{d.items.map((p) => <tr key={p.sku}><td className="cl-folio">{p.sku}</td><td>{p.descripcion}</td><td>{{ equipo: "Equipo", accesorio: "Accesorio", refaccion: "Refacción" }[p.tipo]}</td><td>{p.grupo} / {p.familia}</td><td className="cl-num">{money(p.precio_lista)}</td><td><button className="cl-btn cl-btn--ghost" onClick={() => setM(p)}>Editar</button></td></tr>)}</tbody></table></div></>}
     {m && <ProductoModal p={m} onClose={() => setM(null)} onOk={() => { setM(null); toast("ok", "Producto actualizado"); cargar(); }} />}</>);
 }
 
 function ProductoModal({ p, onClose, onOk }) {
-  const [f, setF] = useState({ descripcion: p.descripcion, grupo: p.grupo, familia: p.familia }); const [e, setE] = useState("");
+  const [f, setF] = useState({ descripcion: p.descripcion, grupo: p.grupo, familia: p.familia, tipo: p.tipo || "equipo" }); const [e, setE] = useState("");
   const set = (k) => (x) => setF({ ...f, [k]: x.target.value });
   async function go() { try { await req("/api/admin/catalogo/" + encodeURIComponent(p.sku), { method: "PUT", body: { ...f, revisar: false } }); onOk(); } catch (x) { setE(x.mensaje); } }
   return <Modal titulo={"Producto " + p.sku} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={go}>Guardar y marcar revisado</button></>}>
     {p.original && <p className="cl-muted">Original: {p.original}</p>}
     <Campo label="Descripción" id="pd"><textarea id="pd" className="cl-input" rows={3} value={f.descripcion} onChange={set("descripcion")} /></Campo>
+    <Campo label="Tipo de producto" id="pt"><select id="pt" className="cl-input" value={f.tipo} onChange={set("tipo")}><option value="equipo">Equipo</option><option value="accesorio">Accesorio</option><option value="refaccion">Refacción</option></select></Campo>
     <Campo label="Grupo" id="pg"><input id="pg" className="cl-input" value={f.grupo} onChange={set("grupo")} /></Campo>
     <Campo label="Familia" id="pf"><input id="pf" className="cl-input" value={f.familia} onChange={set("familia")} /></Campo>{e && <span className="cl-error">{e}</span>}</Modal>;
 }
@@ -123,7 +125,7 @@ function Precios() {
     try { setR(await req("/api/admin/precios/importar", { method: "POST", form })); toast("ok", "Lista de precios importada"); } catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); x.target.value = ""; }
   }
   return (<>
-    <p>Sube el Excel o CSV exportado de la plataforma. Debe traer una columna <strong>SKU</strong> y una <strong>Precio</strong> (IVA incluido) en la primera fila. Mientras no haya lista, la sucursal captura el precio a mano.</p>
+    <p>Sube el Excel o CSV exportado de la plataforma. Debe traer una columna <strong>SKU</strong> y una <strong>Precio</strong> (IVA incluido) en la primera fila; opcionalmente una columna <strong>Tipo</strong> (equipo, accesorio o refaccion) para clasificar el catálogo. Mientras no haya lista, la sucursal captura el precio a mano.</p>
     <label className="cl-btn cl-btn--primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>{ocupado ? "Importando..." : "Elegir archivo de precios"}<input type="file" accept=".xlsx,.csv" hidden onChange={subir} disabled={ocupado} /></label>
     {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> precios actualizados, <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
 }

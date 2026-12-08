@@ -22,7 +22,7 @@ export default function Detalle({ yo }) {
         <button className="cl-btn cl-btn--ghost" onClick={() => nav(-1)}>Volver</button>
         {s.puede_corregir_datos && <button className="cl-btn" onClick={() => setModal("datos")}>Corregir datos</button>}
         {s.puede_validar && <button className="cl-btn cl-btn--danger" onClick={() => setModal("rechazar")}>Rechazar</button>}
-        {s.puede_validar && <button className="cl-btn cl-btn--primary" onClick={() => setModal("autorizar")}>Autorizar</button>}
+        {s.puede_validar && <button className="cl-btn cl-btn--primary" onClick={() => setModal("autorizar")}>Capturar porcentaje</button>}
         {s.puede_aplicar && yo.rol === "encargado" && <button className="cl-btn cl-btn--primary" onClick={() => setModal("aplicar")}>Marcar como aplicada</button>}
         {puedeNueva && <button className="cl-btn cl-btn--primary" onClick={() => nav("/nueva?previa=" + s.id)}>Crear solicitud corregida</button>}
       </div>
@@ -53,7 +53,7 @@ export default function Detalle({ yo }) {
       <h2 className="rk-sec">Bitácora</h2>
       <ul className="rk-bit">{s.bitacora.map((b, i) => <li key={i}><strong>{ACC[b.accion] || b.accion}</strong> · {b.usuario} · <span className="cl-muted">{fechaHora(b.en)}</span>{b.detalle && <div>{b.detalle}</div>}</li>)}</ul>
       {modal === "rechazar" && <Rechazar s={s} onClose={() => setModal(null)} onOk={() => listo("Solicitud rechazada; regresa a la sucursal.")} />}
-      {modal === "autorizar" && <Autorizar s={s} onClose={() => setModal(null)} onOk={() => listo("Solicitud autorizada; pasa al encargado de aplicar.")} />}
+      {modal === "autorizar" && <Autorizar s={s} onClose={() => setModal(null)} onOk={() => listo("Porcentaje capturado; la solicitud pasa al encargado de aplicar.")} />}
       {modal === "aplicar" && <Aplicar s={s} onClose={() => setModal(null)} onOk={() => listo("Descuento marcado como aplicado.")} />}
       {modal === "datos" && <Datos s={s} onClose={() => setModal(null)} onOk={() => listo("Datos corregidos y registrados en bitácora.")} />}
     </>
@@ -81,7 +81,7 @@ function Autorizar({ s, onClose, onOk }) {
   }
   if (conf) return <Modal titulo="Confirma la autorización" onClose={onClose} acciones={<><button className="cl-btn" onClick={() => setConf(null)}>Cambiar porcentaje</button><button className="cl-btn cl-btn--primary" onClick={() => go(true)}>Confirmar autorización</button></>}>
     <p>{conf}</p><p>Si continúas, la excepción queda registrada en la bitácora a tu nombre.</p></Modal>;
-  return <Modal titulo={`Autorizar ${s.folio}`} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={() => go(false)}>Autorizar descuento</button></>}>
+  return <Modal titulo={`Capturar porcentaje en ${s.folio}`} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={() => go(false)}>Guardar porcentaje y autorizar</button></>}>
     <p>Total de la solicitud: {money(s.total)}.</p>
     {s.ref_preautorizado_pct != null && <p className="cl-muted">Descuento preautorizado vigente para estos productos: hasta {s.ref_preautorizado_pct} %.</p>}
     {s.ref_limite_pct != null && <p className="cl-muted">Máximo por margen: {s.ref_limite_pct} %. Arriba de eso pide confirmación.</p>}

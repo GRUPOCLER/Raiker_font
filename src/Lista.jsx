@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { req, money, fecha } from "./api.js";
 import { Estado, Vacio, Cargando } from "./ui.jsx";
 
-const TITULOS = { mias: "Mis solicitudes", validar: "Solicitudes por validar", aplicar: "Descuentos por aplicar", todas: "Solicitudes" };
+const TITULOS = { mias: "Mis solicitudes", validar: "Por asignar porcentaje", aplicar: "Descuentos por aplicar", todas: "Solicitudes" };
 const AYUDA = {
-  validar: "Solicitudes pendientes de tu sucursal. No aparecen las que capturaste tu.",
+  validar: "Solicitudes guardadas de tu sucursal, sin porcentaje. No aparecen las que capturaste tú.",
   aplicar: "Autorizadas de tu zona. Vencen al terminar eldía de la autorización.",
 };
 
@@ -36,7 +36,7 @@ export default function Lista({ vista, yo }) {
         {!["validar", "aplicar"].includes(vista) && (
           <div className="cl-field"><label htmlFor="fe">Estatus</label>
             <select id="fe" className="cl-input" value={estado} onChange={(e) => setEstado(e.target.value)}>
-              <option value="">Todos</option>{["pendiente", "autorizada", "aplicada", "rechazada", "vencida"].map((e) => <option key={e} value={e}>{e[0].toUpperCase() + e.slice(1)}</option>)}
+              <option value="">Todos</option>{["guardada", "autorizada", "aplicada", "rechazada", "vencida"].map((e) => <option key={e} value={e}>{e[0].toUpperCase() + e.slice(1)}</option>)}
             </select></div>)}
         {verSuc && (
           <div className="cl-field"><label htmlFor="fs">Sucursal</label>
@@ -46,7 +46,7 @@ export default function Lista({ vista, yo }) {
       </div>
       {err && <div className="rk-aviso" role="alert">{err}</div>}
       {!items && !err ? <Cargando /> : items && items.length === 0 ? (
-        <Vacio titulo="Sin solicitudes" texto={vista === "validar" ? "No hay solicitudes pendientes de validar." : vista === "aplicar" ? "No hay descuentos pendientes de aplicar." : "No hay solicitudes con estos filtros."} />
+        <Vacio titulo="Sin solicitudes" texto={vista === "validar" ? "No hay solicitudes guardadas por asignar." : vista === "aplicar" ? "No hay descuentos pendientes de aplicar." : "No hay solicitudes con estos filtros."} />
       ) : items && (
         <div className="cl-tablewrap"><table className="cl-table">
           <thead><tr><th>Folio</th><th>Fecha</th>{colSuc || vista !== "mias" ? <th>Sucursal</th> : null}<th>Cliente</th><th className="cl-num">Total</th><th className="cl-num">Descuento</th><th>Estatus</th></tr></thead>

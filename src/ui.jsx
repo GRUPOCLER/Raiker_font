@@ -51,7 +51,7 @@ export function Campo({ label, id, ayuda, error, children }) {
 }
 
 const EST = {
-  pendiente: ["pendiente", "Pendiente"], autorizada: ["proceso", "Autorizada"], aplicada: ["completado", "Aplicada"],
+  guardada: ["pendiente", "Guardada"], autorizada: ["proceso", "Autorizada"], aplicada: ["completado", "Aplicada"],
   rechazada: ["error", "Rechazada"], vencida: ["neutro", "Vencida"],
 };
 export const Estado = ({ e }) => <span className={"cl-badge cl-badge--" + (EST[e]?.[0] || "neutro")}>{EST[e]?.[1] || e}</span>;

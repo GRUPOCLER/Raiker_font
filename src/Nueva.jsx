@@ -11,19 +11,21 @@ export default function Nueva({ yo }) {
   const [f, setF] = useState({ cliente: "", telefono: "", correo: "", rfc: "", cp: "", comentario: "" });
   const [ps, setPs] = useState([]);
   const [lin, setLin] = useState(nuevaLinea()); const [errLin, setErrLin] = useState("");
+  const [tipo, setTipo] = useState(""); const [tipos, setTipos] = useState({});
   const [arbol, setArbol] = useState([]); const [grupo, setGrupo] = useState(""); const [familia, setFamilia] = useState("");
   const [prods, setProds] = useState([]); const [buscar, setBuscar] = useState("");
   const [errs, setErrs] = useState({}); const [ocupado, setOcupado] = useState(false); const [msg, setMsg] = useState("");
   const [sucs, setSucs] = useState([]); const [suc, setSuc] = useState("");
 
-  useEffect(() => { req("/api/catalogo/arbol").then(setArbol).catch(() => {}); }, []);
+  useEffect(() => { req("/api/catalogo/tipos").then(setTipos).catch(() => {}); }, []);
+  useEffect(() => { req("/api/catalogo/arbol" + (tipo ? "?tipo=" + tipo : "")).then(setArbol).catch(() => {}); }, [tipo]);
   useEffect(() => { if (yo.rol === "admin") req("/api/sucursales").then(setSucs); }, [yo.rol]);
   useEffect(() => {
-    if (!grupo && buscar.trim().length < 2) { setProds([]); return; }
-    const p = new URLSearchParams({ limite: "300" }); if (grupo) p.set("grupo", grupo); if (familia) p.set("familia", familia); if (buscar.trim()) p.set("q", buscar.trim());
+    if (!grupo && !tipo && buscar.trim().length < 2) { setProds([]); return; }
+    const p = new URLSearchParams({ limite: "300" }); if (tipo) p.set("tipo", tipo); if (grupo) p.set("grupo", grupo); if (familia) p.set("familia", familia); if (buscar.trim()) p.set("q", buscar.trim());
     const t = setTimeout(() => req("/api/productos?" + p).then(setProds).catch(() => setProds([])), 250);
     return () => clearTimeout(t);
-  }, [grupo, familia, buscar]);
+  }, [tipo, grupo, familia, buscar]);
   useEffect(() => {
     if (!previa) return;
     req("/api/solicitudes/" + previa).then((d) => {
@@ -53,7 +55,7 @@ export default function Nueva({ yo }) {
   }
   const cambia = (i, k, v) => setPs(ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
 
-  async function enviar(e) {
+  async function guardar(e) {
     e.preventDefault(); setMsg("");
     const er = {};
     if (!f.cliente.trim()) er.cliente = "Escribe el nombre o razón social";
@@ -69,17 +71,17 @@ export default function Nueva({ yo }) {
       const r = await req("/api/solicitudes", { method: "POST", body: { ...f, cp: f.cp.trim() || null, correo: f.correo || null, rfc: f.rfc || null, comentario: f.comentario || null,
         previa_id: previa ? Number(previa) : null, sucursal_id: suc ? Number(suc) : null,
         partidas: ps.map((p) => ({ sku: p.sku, descripcion: p.descripcion, cantidad: parseFloat(p.cantidad), precio: parseFloat(p.precio) })) } });
-      toast("ok", `Solicitud ${r.folio} enviada al gerente.`);
+      toast("ok", `Solicitud ${r.folio} guardada. El porcentaje se captura sobre esta solicitud.`);
       window.dispatchEvent(new Event("rk-refresca")); nav("/solicitud/" + r.id);
     } catch (x) { setMsg(x.mensaje); } finally { setOcupado(false); }
   }
 
   return (
-    <form onSubmit={enviar} noValidate>
+    <form onSubmit={guardar} noValidate>
       <div className="cl-pagehead">
         <h1>{previa ? "Nueva solicitud corregida" : "Nueva solicitud de descuento"}</h1>
         <Link className="cl-btn" to="/">Cancelar</Link>
-        <button className="cl-btn cl-btn--primary" disabled={ocupado}>{ocupado ? "Enviando..." : "Enviar solicitud"}</button>
+        <button className="cl-btn cl-btn--primary" disabled={ocupado}>{ocupado ? "Guardando..." : "Guardar solicitud"}</button>
       </div>
       {previa && <p className="cl-muted">Se copiaron los datos de la solicitud rechazada. Ajusta lo necesario; quedará ligada a la anterior.</p>}
       {msg && <div className="rk-aviso" role="alert">{msg}</div>}
@@ -101,8 +103,12 @@ export default function Nueva({ yo }) {
 
         <section className="cl-card rk-panel" aria-labelledby="h-prod">
           <h2 id="h-prod">Productos</h2>
-          <p className="cl-muted">Explora por categoría y grupo, o escribe el SKU exacto. Captura el precio unitario con IVA.</p>
+          <p className="cl-muted">Filtra por tipo (equipo, accesorio o refacción), categoría y grupo, o escribe el SKU exacto. Captura el precio unitario con IVA.</p>
           <div className="rk-row">
+            <Campo label="Tipo de producto" id="ti"><select id="ti" className="cl-input" value={tipo} onChange={(e) => { setTipo(e.target.value); setGrupo(""); setFamilia(""); }}>
+              <option value="">Todos</option>
+              {[["equipo", "Equipos"], ["accesorio", "Accesorios"], ["refaccion", "Refacciones"]].map(([k, n]) => <option key={k} value={k} disabled={!tipos[k]}>{n}{tipos[k] ? "" : " (sin productos)"}</option>)}
+            </select></Campo>
             <Campo label="Categoría" id="g"><select id="g" className="cl-input" value={grupo} onChange={(e) => { setGrupo(e.target.value); setFamilia(""); }}><option value="">Todas</option>{arbol.map((g) => <option key={g.grupo} value={g.grupo}>{g.grupo}</option>)}</select></Campo>
             <Campo label="Grupo de producto" id="fa"><select id="fa" className="cl-input" value={familia} disabled={!grupo} onChange={(e) => setFamilia(e.target.value)}><option value="">{grupo ? "Todos los grupos" : "Elige una categoría"}</option>{familias.map((x) => <option key={x} value={x}>{x}</option>)}</select></Campo>
           </div>
@@ -132,7 +138,7 @@ export default function Nueva({ yo }) {
             </table></div>)}
 
           <div className="rk-total"><div><div className="cl-muted">Total de la solicitud (MXN)</div><strong>{money(total)}</strong></div></div>
-          <p className="cl-muted">El porcentaje de descuento lo define el gerente al validar la solicitud.</p>
+          <p className="cl-muted">Se guarda como solicitud de descuento; después el gerente captura el porcentaje sobre esta cotización.</p>
         </section>
       </div>
     </form>

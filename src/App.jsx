@@ -58,7 +58,7 @@ function Shell({ yo, salir, resumen, recargarYo }) {
   const r = yo.rol;
   const links = [];
   if (["sucursal", "gerente"].includes(r)) links.push(["/", "Mis solicitudes", resumen.rechazadas]);
-  if (r === "gerente") links.push(["/validar", "Por validar", resumen.por_validar]);
+  if (r === "gerente") links.push(["/validar", "Por asignar %", resumen.por_validar]);
   if (r === "encargado") links.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
   if (["admin", "consulta", "encargado", "gerente"].includes(r)) links.push(["/todas", r === "admin" || r === "consulta" ? "Solicitudes" : "Historial"]);
   if (["admin", "consulta", "gerente", "encargado"].includes(r)) links.push(["/tablero", "Tablero"]);

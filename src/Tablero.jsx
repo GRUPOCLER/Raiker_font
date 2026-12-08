@@ -16,7 +16,7 @@ export default function Tablero() {
         <>
           <div className="cl-kpis">
             <div className="cl-kpi"><div className="cl-kpi__label">Solicitudes</div><div className="cl-kpi__value">{d.total}</div><div className="cl-kpi__note">Últimos {d.días} días</div></div>
-            <div className="cl-kpi"><div className="cl-kpi__label">Pendientes</div><div className="cl-kpi__value">{d.estados.pendiente}</div><div className="cl-kpi__note">{d.estados.autorizada} autorizadas por aplicar</div></div>
+            <div className="cl-kpi"><div className="cl-kpi__label">Guardadas</div><div className="cl-kpi__value">{d.estados.guardada}</div><div className="cl-kpi__note">{d.estados.autorizada} autorizadas por aplicar</div></div>
             <div className="cl-kpi"><div className="cl-kpi__label">Descuento aplicado</div><div className="cl-kpi__value">{money(d.monto_aplicado)}</div><div className="cl-kpi__note">{d.estados.aplicada} aplicadas</div></div>
             <div className="cl-kpi"><div className="cl-kpi__label">Tiempo de validación</div><div className="cl-kpi__value">{d.horas_validación_prom ?? "-"}{d.horas_validación_prom != null ? " h" : ""}</div><div className="cl-kpi__note">{d.estados.rechazada} rechazadas · {d.estados.vencida} vencidas</div></div>
           </div>
