@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { req, money, fecha } from "./api.js";
+import { descargar, req, money, fecha } from "./api.js";
 import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
 
 const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["admin", "Administrador"]];
@@ -130,6 +130,7 @@ function ProductoModal({ p, onClose, onOk }) {
 
 function Precios() {
   const toast = useToast(); const [r, setR] = useState(null); const [ocupado, setOcupado] = useState(false);
+  async function bajar(modo, n) { try { await descargar("/api/admin/plantilla?modo=" + modo, n); } catch (e) { toast("error", e.mensaje); } }
   async function subir(x) {
     const file = x.target.files[0]; if (!file) return; setOcupado(true); setR(null);
     const form = new FormData(); form.append("archivo", file);
@@ -137,6 +138,10 @@ function Precios() {
   }
   return (<>
     <p>Sube un Excel o CSV con una columna <strong>SKU</strong> y, en la primera fila, <strong>Precio</strong> (IVA incluido) y/o <strong>Costo</strong> (sin IVA, para el semáforo de margen); opcionalmente una columna <strong>Tipo</strong> (equipo, accesorio o refaccion) para clasificar el catálogo. Mientras no haya lista, la sucursal captura el precio a mano.</p>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+      <button className="cl-btn" onClick={() => bajar("vacia", "plantilla_productos.xlsx")}>Descargar plantilla vacía</button>
+      <button className="cl-btn" onClick={() => bajar("catalogo", "catalogo_actual.xlsx")}>Descargar catálogo actual (con precios y costos)</button>
+    </div>
     <label className="cl-btn cl-btn--primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>{ocupado ? "Importando..." : "Elegir archivo de precios"}<input type="file" accept=".xlsx,.csv" hidden onChange={subir} disabled={ocupado} /></label>
     {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> productos actualizados ({r.costos} costos), <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
 }
