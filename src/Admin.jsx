@@ -137,7 +137,7 @@ function Preautorizados() {
   useEffect(() => { cargar(); req("/api/catalogo/arbol").then(setArbol); }, [cargar]);
   if (!rs) return <Cargando />;
   return (<>
-    <p className="cl-muted">Si el descuento que pide la sucursal cae dentro de uno vigente, la solicitud se autoriza sola y pasa al encargado. Prioridad: SKU, luego grupo de producto, luego categoría. Si supera el tope de márgenes, siempre pasa al gerente.</p>
+    <p className="cl-muted">Al autorizar, el gerente ve el porcentaje preautorizado vigente como referencia y queda marcado cuando el descuento cae dentro. Prioridad: SKU, luego grupo de producto, luego categoría.</p>
     <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}><button className="cl-btn" onClick={() => setM({ ...VACIA })}>Nuevo preautorizado</button></div>
     {rs.length === 0 ? <p>Aún no hay descuentos preautorizados.</p> : (
       <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Nombre</th><th>Aplica a</th><th className="cl-num">Máx.</th><th>Vigencia</th><th>Estatus</th><th></th></tr></thead>

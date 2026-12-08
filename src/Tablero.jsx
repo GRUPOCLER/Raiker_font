@@ -23,8 +23,8 @@ export default function Tablero() {
           <h2 className="rk-sec">Por sucursal</h2>
           {d.por_sucursal.length === 0 ? <Vacio titulo="Sin solicitudes en el periodo" /> : (
             <div className="cl-tablewrap"><table className="cl-table">
-              <thead><tr><th>Sucursal</th><th className="cl-num">Solicitudes</th><th className="cl-num">Sugerido</th><th className="cl-num">Autorizado</th><th className="cl-num">Rechazadas</th></tr></thead>
-              <tbody>{d.por_sucursal.map((s) => <tr key={s.sucursal}><td>{s.sucursal}</td><td className="cl-num">{s.solicitudes}</td><td className="cl-num">{money(s.sugerido)}</td><td className="cl-num">{money(s.autorizado)}</td><td className="cl-num">{s.rechazadas}</td></tr>)}</tbody>
+              <thead><tr><th>Sucursal</th><th className="cl-num">Solicitudes</th><th className="cl-num">Autorizado</th><th className="cl-num">Rechazadas</th></tr></thead>
+              <tbody>{d.por_sucursal.map((s) => <tr key={s.sucursal}><td>{s.sucursal}</td><td className="cl-num">{s.solicitudes}</td><td className="cl-num">{money(s.autorizado)}</td><td className="cl-num">{s.rechazadas}</td></tr>)}</tbody>
             </table></div>)}
         </>)}
     </>

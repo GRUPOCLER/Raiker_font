@@ -29,7 +29,7 @@ export default function Detalle({ yo }) {
       {s.estado === "rechazada" && <div className="rk-aviso"><strong>Motivo del rechazo:</strong> {s.motivo_rechazo}{s.corregida_en && <> · Corregida en {s.corregida_en}</>}</div>}
       {s.estado === "vencida" && <div className="rk-aviso">La autorización venció el {fecha(s.vence_en)} sin aplicarse. La sucursal debe solicitar de nuevo.</div>}
       {s.estado === "autorizada" && <div className="rk-aviso">Vence hoy a las 23:59 si no se aplica.</div>}
-      {s.preautorizada && <div className="rk-ok">Descuento preautorizado: se autorizó automáticamente al capturarse, sin pasar por el gerente.</div>}
+      {s.preautorizada && <div className="rk-ok">El descuento autorizado está dentro de un descuento preautorizado vigente.</div>}
       {s.exceso_confirmado && <div className="rk-aviso">El monto autorizado excede el máximo por margen ({money(s.limite_monto)}); el gerente lo confirmó.</div>}
       {s.previa_folio && <p className="cl-muted">Corrige la solicitud <Link to={"/solicitud/" + (s.previa_id)}>{s.previa_folio}</Link>.</p>}
       <div className="cl-card" style={{ padding: 16 }}>
@@ -46,8 +46,7 @@ export default function Detalle({ yo }) {
       </table></div>
       <div className="rk-total">
         <div><div className="cl-muted">Total</div><strong>{money(s.total)}</strong></div>
-        <div><div className="cl-muted">Sugerido por sucursal</div><strong>{money(s.descuento_sugerido)} ({s.pct_sugerido} %)</strong></div>
-        {s.monto_autorizado != null && <div><div className="cl-muted">Autorizado</div><strong>{money(s.monto_autorizado)} ({s.pct_autorizado} %)</strong></div>}
+        {s.monto_autorizado != null ? <div><div className="cl-muted">Descuento autorizado</div><strong>{money(s.monto_autorizado)} ({s.pct_autorizado} %)</strong></div> : <div><div className="cl-muted">Descuento</div><strong>Por definir por el gerente</strong></div>}
       </div>
       {s.estado === "aplicada" && <div className="cl-card" style={{ padding: 16 }}><div className="cl-formgrid">
         <Dato k="Folio de la operación en R1" v={s.folio_r1} /><Dato k="Fecha de aplicación" v={fecha(s.fecha_aplicacion)} /><Dato k="Aplicó" v={s.aplicada_por} /></div></div>}
@@ -72,21 +71,22 @@ function Rechazar({ s, onClose, onOk }) {
 }
 
 function Autorizar({ s, onClose, onOk }) {
-  const [monto, setMonto] = useState(String(s.descuento_sugerido)); const [e, setE] = useState(""); const [conf, setConf] = useState(null);
-  const v = parseFloat(monto) || 0;
+  const [pct, setPct] = useState(s.ref_preautorizado_pct ? String(s.ref_preautorizado_pct) : ""); const [e, setE] = useState(""); const [conf, setConf] = useState(null);
+  const v = parseFloat(pct) || 0; const monto = s.total * v / 100;
   async function go(confirmar) {
     setE("");
-    if (!(v > 0)) return setE("Captura el monto autorizado");
-    if (v > s.total) return setE("No puede superar el total de la solicitud");
-    try { await req(`/api/solicitudes/${s.id}/validar`, { method: "POST", body: { accion: "autorizar", monto_autorizado: v, confirmar_exceso: confirmar } }); onOk(); }
+    if (!(v > 0 && v <= 100)) return setE("Captura un porcentaje mayor a 0 y hasta 100");
+    try { await req(`/api/solicitudes/${s.id}/validar`, { method: "POST", body: { accion: "autorizar", porcentaje: v, confirmar_exceso: confirmar } }); onOk(); }
     catch (x) { if (x.status === 409) setConf(x.mensaje); else setE(x.mensaje); }
   }
-  if (conf) return <Modal titulo="Confirma la autorización" onClose={onClose} acciones={<><button className="cl-btn" onClick={() => setConf(null)}>Cambiar monto</button><button className="cl-btn cl-btn--primary" onClick={() => go(true)}>Confirmar autorización</button></>}>
-    <p>{conf}</p><p>Si continuas, la excepción queda registrada en la bitácora a tu nombre.</p></Modal>;
+  if (conf) return <Modal titulo="Confirma la autorización" onClose={onClose} acciones={<><button className="cl-btn" onClick={() => setConf(null)}>Cambiar porcentaje</button><button className="cl-btn cl-btn--primary" onClick={() => go(true)}>Confirmar autorización</button></>}>
+    <p>{conf}</p><p>Si continúas, la excepción queda registrada en la bitácora a tu nombre.</p></Modal>;
   return <Modal titulo={`Autorizar ${s.folio}`} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={() => go(false)}>Autorizar descuento</button></>}>
-    <p>Total {money(s.total)}. La sucursal sugirió {money(s.descuento_sugerido)} ({s.pct_sugerido} %).</p>
-    <Campo label="Monto autorizado (pesos)" id="ma" error={e} ayuda={v > 0 ? `Equivale a ${(v / s.total * 100).toFixed(2)} % del total` : ""}>
-      <input id="ma" className="cl-input" inputMode="decimal" value={monto} onChange={(x) => setMonto(x.target.value)} /></Campo></Modal>;
+    <p>Total de la solicitud: {money(s.total)}.</p>
+    {s.ref_preautorizado_pct != null && <p className="cl-muted">Descuento preautorizado vigente para estos productos: hasta {s.ref_preautorizado_pct} %.</p>}
+    {s.ref_limite_pct != null && <p className="cl-muted">Máximo por margen: {s.ref_limite_pct} %. Arriba de eso pide confirmación.</p>}
+    <Campo label="Porcentaje de descuento (%)" id="ma" error={e} ayuda={v > 0 ? `Descuento de ${money(monto)}. Total con descuento: ${money(Math.max(s.total - monto, 0))}` : ""}>
+      <input id="ma" className="cl-input" inputMode="decimal" value={pct} onChange={(x) => setPct(x.target.value)} /></Campo></Modal>;
 }
 
 function Aplicar({ s, onClose, onOk }) {

@@ -55,7 +55,7 @@ export default function Lista({ vista, yo }) {
               <td className="cl-folio">{s.folio}</td><td>{fecha(s.creada_en)}</td>
               {colSuc || vista !== "mias" ? <td>{s.sucursal}</td> : null}
               <td>{s.cliente}</td><td className="cl-num">{money(s.total)}</td>
-              <td className="cl-num">{money(s.monto_autorizado ?? s.descuento_sugerido)} <span className="cl-muted">({s.pct_autorizado ?? s.pct_sugerido} %)</span></td>
+              <td className="cl-num">{s.monto_autorizado != null ? <>{money(s.monto_autorizado)} <span className="cl-muted">({s.pct_autorizado} %)</span></> : <span className="cl-muted">Por definir</span>}</td>
               <td><Estado e={s.estado} /></td>
             </tr>))}</tbody>
         </table></div>
