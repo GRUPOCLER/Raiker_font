@@ -73,7 +73,8 @@ function Zonas() {
 
 function Márgenes() {
   const toast = useToast();
-  const [d, setD] = useState(null); const [v, setV] = useState({});
+  const [d, setD] = useState(null); const [v, setV] = useState({}); const [sm, setSm] = useState({ margen_minimo: "0", margen_recomendado: "10" });
+  useEffect(() => { req("/api/admin/semaforo").then((r) => setSm({ margen_minimo: String(r.margen_minimo), margen_recomendado: String(r.margen_recomendado) })).catch(() => {}); }, []);
   useEffect(() => { req("/api/admin/margenes").then((r) => { setD(r); const o = {}; r.margenes.forEach((m) => (o[m.tipo + "|" + m.clave] = String(m.descuento_max_pct))); setV(o); }); }, []);
   if (!d) return <Cargando />;
   const inp = (k, label) => <div className="cl-field" key={k}><label htmlFor={k}>{label}</label><input id={k} className="cl-input" inputMode="decimal" placeholder="Sin tope" value={v[k] || ""} onChange={(x) => setV({ ...v, [k]: x.target.value })} /></div>;
@@ -82,7 +83,17 @@ function Márgenes() {
     if (items.some((i) => !(i.descuento_max_pct >= 0 && i.descuento_max_pct <= 100))) return toast("error", "Los porcentajes deben estar entre 0 y 100");
     try { await req("/api/admin/margenes", { method: "PUT", body: items }); toast("ok", "Márgenes guardados"); } catch (x) { toast("error", x.mensaje); }
   }
+  async function guardarSem() {
+    try { await req("/api/admin/semaforo", { method: "PUT", body: { margen_minimo: parseFloat(sm.margen_minimo), margen_recomendado: parseFloat(sm.margen_recomendado) } }); toast("ok", "Semáforo guardado"); } catch (x) { toast("error", x.mensaje); }
+  }
   return (<>
+    <h2 className="rk-sec">Semáforo de margen</h2>
+    <p className="cl-muted">Se calcula con el costo (sin IVA) de la lista cargada y el precio de la solicitud menos el descuento. Verde: margen igual o mayor al recomendado. Amarillo (no recomendado): margen entre el mínimo y el recomendado, o descuento arriba del máximo por margen; el gerente debe confirmar. Rojo: margen menor al mínimo; no se puede autorizar.</p>
+    <div className="rk-row" style={{ alignItems: "flex-end" }}>
+      <div className="cl-field"><label htmlFor="smn">Margen mínimo (%)</label><input id="smn" className="cl-input" inputMode="decimal" value={sm.margen_minimo} onChange={(x) => setSm({ ...sm, margen_minimo: x.target.value })} /></div>
+      <div className="cl-field"><label htmlFor="smr">Margen recomendado (%)</label><input id="smr" className="cl-input" inputMode="decimal" value={sm.margen_recomendado} onChange={(x) => setSm({ ...sm, margen_recomendado: x.target.value })} /></div>
+      <button className="cl-btn cl-btn--primary" onClick={guardarSem}>Guardar semáforo</button></div>
+    <h2 className="rk-sec">Descuento máximo por margen</h2>
     <p className="cl-muted">Descuento máximo permitido en %, sobre el precio con IVA. Prioridad: familia, luego grupo, luego general. Si el gerente autoriza arriba del tope, debe confirmarlo y queda registrado.</p>
     <div className="rk-row" style={{ alignItems: "flex-end" }}>{inp("general|*", "General (todos los productos)")}<button className="cl-btn cl-btn--primary" onClick={guardar}>Guardar margenes</button></div>
     {d.grupos.map((g) => <div key={g}><h2 className="rk-sec">{g}</h2><div className="rk-row">{inp("grupo|" + g, "Grupo " + g + " (%)")}</div>
@@ -125,9 +136,9 @@ function Precios() {
     try { setR(await req("/api/admin/precios/importar", { method: "POST", form })); toast("ok", "Lista de precios importada"); } catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); x.target.value = ""; }
   }
   return (<>
-    <p>Sube el Excel o CSV exportado de la plataforma. Debe traer una columna <strong>SKU</strong> y una <strong>Precio</strong> (IVA incluido) en la primera fila; opcionalmente una columna <strong>Tipo</strong> (equipo, accesorio o refaccion) para clasificar el catálogo. Mientras no haya lista, la sucursal captura el precio a mano.</p>
+    <p>Sube un Excel o CSV con una columna <strong>SKU</strong> y, en la primera fila, <strong>Precio</strong> (IVA incluido) y/o <strong>Costo</strong> (sin IVA, para el semáforo de margen); opcionalmente una columna <strong>Tipo</strong> (equipo, accesorio o refaccion) para clasificar el catálogo. Mientras no haya lista, la sucursal captura el precio a mano.</p>
     <label className="cl-btn cl-btn--primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>{ocupado ? "Importando..." : "Elegir archivo de precios"}<input type="file" accept=".xlsx,.csv" hidden onChange={subir} disabled={ocupado} /></label>
-    {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> precios actualizados, <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
+    {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> productos actualizados ({r.costos} costos), <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
 }
 
 const VACIA = { nombre: "", tipo: "familia", clave: "", pct: "", desde: "", hasta: "", activo: true };

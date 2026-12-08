@@ -24,3 +24,15 @@
 .rk-panel .cl-table td:last-child{white-space:nowrap}
 .rk-panel .cl-table th,.rk-panel .cl-table td{padding:8px 6px}
 .rk-panel .cl-table .cl-btn{padding-left:8px;padding-right:8px}
+
+.rk-captura{padding:16px;margin:16px 0;display:flex;flex-direction:column;gap:8px}
+.rk-captura h2{margin:0}
+.rk-acciones{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.rk-check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.rk-sembox{border:1px solid var(--border,#ddd);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.rk-sempart{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.rk-sem{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.rk-sem__dot{width:12px;height:12px;border-radius:50%;background:#8a8f98;display:inline-block}
+.rk-sem--verde .rk-sem__dot{background:#2e8b3d}
+.rk-sem--amarillo .rk-sem__dot{background:#e0a800}
+.rk-sem--rojo .rk-sem__dot{background:#c62828}

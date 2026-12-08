@@ -21,8 +21,6 @@ export default function Detalle({ yo }) {
         <h1>{s.folio} <Estado e={s.estado} /></h1>
         <button className="cl-btn cl-btn--ghost" onClick={() => nav(-1)}>Volver</button>
         {s.puede_corregir_datos && <button className="cl-btn" onClick={() => setModal("datos")}>Corregir datos</button>}
-        {s.puede_validar && <button className="cl-btn cl-btn--danger" onClick={() => setModal("rechazar")}>Rechazar</button>}
-        {s.puede_validar && <button className="cl-btn cl-btn--primary" onClick={() => setModal("autorizar")}>Capturar porcentaje</button>}
         {s.puede_aplicar && yo.rol === "encargado" && <button className="cl-btn cl-btn--primary" onClick={() => setModal("aplicar")}>Marcar como aplicada</button>}
         {puedeNueva && <button className="cl-btn cl-btn--primary" onClick={() => nav("/nueva?previa=" + s.id)}>Crear solicitud corregida</button>}
       </div>
@@ -46,14 +44,15 @@ export default function Detalle({ yo }) {
       </table></div>
       <div className="rk-total">
         <div><div className="cl-muted">Total</div><strong>{money(s.total)}</strong></div>
-        {s.monto_autorizado != null ? <div><div className="cl-muted">Descuento autorizado</div><strong>{money(s.monto_autorizado)} ({s.pct_autorizado} %)</strong></div> : <div><div className="cl-muted">Descuento</div><strong>Por definir por el gerente</strong></div>}
+        {s.monto_autorizado != null ? <div><div className="cl-muted">Descuento autorizado</div><strong>{money(s.monto_autorizado)} ({s.pct_autorizado} %)</strong></div> : <div><div className="cl-muted">Descuento</div><strong>Por capturar (gerente)</strong></div>}
+        {s.semaforo && s.estado !== "guardada" && <div><div className="cl-muted">Semáforo</div><Semaforo c={s.semaforo} />{s.margen_pct != null && <div className="cl-muted">Margen {s.margen_pct} %</div>}</div>}
       </div>
       {s.estado === "aplicada" && <div className="cl-card" style={{ padding: 16 }}><div className="cl-formgrid">
         <Dato k="Folio de la operación en R1" v={s.folio_r1} /><Dato k="Fecha de aplicación" v={fecha(s.fecha_aplicacion)} /><Dato k="Aplicó" v={s.aplicada_por} /></div></div>}
+      {s.puede_validar && <CapturaPorcentaje s={s} onRechazar={() => setModal("rechazar")} onOk={() => listo("Porcentaje capturado; la solicitud pasa al encargado de aplicar.")} />}
       <h2 className="rk-sec">Bitácora</h2>
       <ul className="rk-bit">{s.bitacora.map((b, i) => <li key={i}><strong>{ACC[b.accion] || b.accion}</strong> · {b.usuario} · <span className="cl-muted">{fechaHora(b.en)}</span>{b.detalle && <div>{b.detalle}</div>}</li>)}</ul>
       {modal === "rechazar" && <Rechazar s={s} onClose={() => setModal(null)} onOk={() => listo("Solicitud rechazada; regresa a la sucursal.")} />}
-      {modal === "autorizar" && <Autorizar s={s} onClose={() => setModal(null)} onOk={() => listo("Porcentaje capturado; la solicitud pasa al encargado de aplicar.")} />}
       {modal === "aplicar" && <Aplicar s={s} onClose={() => setModal(null)} onOk={() => listo("Descuento marcado como aplicado.")} />}
       {modal === "datos" && <Datos s={s} onClose={() => setModal(null)} onOk={() => listo("Datos corregidos y registrados en bitácora.")} />}
     </>
@@ -70,23 +69,53 @@ function Rechazar({ s, onClose, onOk }) {
     <Campo label="Motivo del rechazo" id="mo" error={e}><textarea id="mo" className="cl-input" rows={4} value={m} onChange={(x) => setM(x.target.value)} /></Campo></Modal>;
 }
 
-function Autorizar({ s, onClose, onOk }) {
-  const [pct, setPct] = useState(s.ref_preautorizado_pct ? String(s.ref_preautorizado_pct) : ""); const [e, setE] = useState(""); const [conf, setConf] = useState(null);
+const SEM = { verde: ["verde", "Verde · descuento viable"], amarillo: ["amarillo", "Amarillo · no recomendado"], rojo: ["rojo", "Rojo · no autorizable"], sin_costo: ["gris", "Sin costo cargado"], sin_datos: ["gris", "Sin costos cargados"] };
+const Semaforo = ({ c, texto }) => <span className={"rk-sem rk-sem--" + (SEM[c]?.[0] || "gris")}><span className="rk-sem__dot" aria-hidden="true" />{texto || SEM[c]?.[1] || c}</span>;
+
+function CapturaPorcentaje({ s, onRechazar, onOk }) {
+  const toast = useToast();
+  const [pct, setPct] = useState(s.ref_preautorizado_pct ? String(s.ref_preautorizado_pct) : "");
+  const [sem, setSem] = useState(null); const [conf, setConf] = useState(false); const [e, setE] = useState(""); const [ocupado, setOcupado] = useState(false);
   const v = parseFloat(pct) || 0; const monto = s.total * v / 100;
-  async function go(confirmar) {
+  useEffect(() => {
+    setConf(false);
+    if (!(v >= 0 && v <= 100)) return;
+    const t = setTimeout(() => req(`/api/solicitudes/${s.id}/semaforo?pct=${v}`).then(setSem).catch(() => setSem(null)), 250);
+    return () => clearTimeout(t);
+  }, [v, s.id]);
+  const color = sem?.color; const rojo = color === "rojo"; const amarillo = color === "amarillo";
+  async function guardar() {
     setE("");
     if (!(v > 0 && v <= 100)) return setE("Captura un porcentaje mayor a 0 y hasta 100");
-    try { await req(`/api/solicitudes/${s.id}/validar`, { method: "POST", body: { accion: "autorizar", porcentaje: v, confirmar_exceso: confirmar } }); onOk(); }
-    catch (x) { if (x.status === 409) setConf(x.mensaje); else setE(x.mensaje); }
+    if (amarillo && !conf) return setE("Marca la confirmación para autorizar un descuento no recomendado");
+    setOcupado(true);
+    try { await req(`/api/solicitudes/${s.id}/validar`, { method: "POST", body: { accion: "autorizar", porcentaje: v, confirmar_exceso: conf } }); onOk(); }
+    catch (x) { setE(x.mensaje); } finally { setOcupado(false); }
   }
-  if (conf) return <Modal titulo="Confirma la autorización" onClose={onClose} acciones={<><button className="cl-btn" onClick={() => setConf(null)}>Cambiar porcentaje</button><button className="cl-btn cl-btn--primary" onClick={() => go(true)}>Confirmar autorización</button></>}>
-    <p>{conf}</p><p>Si continúas, la excepción queda registrada en la bitácora a tu nombre.</p></Modal>;
-  return <Modal titulo={`Capturar porcentaje en ${s.folio}`} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={() => go(false)}>Guardar porcentaje y autorizar</button></>}>
-    <p>Total de la solicitud: {money(s.total)}.</p>
-    {s.ref_preautorizado_pct != null && <p className="cl-muted">Descuento preautorizado vigente para estos productos: hasta {s.ref_preautorizado_pct} %.</p>}
-    {s.ref_limite_pct != null && <p className="cl-muted">Máximo por margen: {s.ref_limite_pct} %. Arriba de eso pide confirmación.</p>}
-    <Campo label="Porcentaje de descuento (%)" id="ma" error={e} ayuda={v > 0 ? `Descuento de ${money(monto)}. Total con descuento: ${money(Math.max(s.total - monto, 0))}` : ""}>
-      <input id="ma" className="cl-input" inputMode="decimal" value={pct} onChange={(x) => setPct(x.target.value)} /></Campo></Modal>;
+  return (
+    <section className="cl-card rk-captura" aria-labelledby="h-cap">
+      <h2 id="h-cap">Porcentaje de descuento</h2>
+      <div className="rk-row" style={{ alignItems: "flex-end" }}>
+        <Campo label="Porcentaje (%)" id="pc" error={e}><input id="pc" className="cl-input" inputMode="decimal" placeholder="Ej. 8" value={pct} onChange={(x) => setPct(x.target.value)} /></Campo>
+        <div className="cl-field"><span className="cl-muted">Descuento</span><strong>{v > 0 ? money(monto) : "-"}</strong></div>
+        <div className="cl-field"><span className="cl-muted">Total con descuento</span><strong>{v > 0 ? money(Math.max(s.total - monto, 0)) : "-"}</strong></div>
+      </div>
+      {s.ref_preautorizado_pct != null && <p className="cl-muted">Preautorizado vigente para estos productos: hasta {s.ref_preautorizado_pct} %.</p>}
+      {s.ref_limite_pct != null && <p className="cl-muted">Máximo por margen: {s.ref_limite_pct} %.</p>}
+      {sem && v > 0 && <div className="rk-sembox">
+        <Semaforo c={color} />
+        {sem.margen_pct != null && <span className="cl-muted" style={{ marginLeft: 8 }}>margen con este descuento: <strong>{sem.margen_pct} %</strong></span>}
+        {sem.razones.map((r) => <div key={r} className="cl-muted">{r}</div>)}
+        {sem.sin_costo > 0 && <div className="cl-muted">{sem.sin_costo} producto(s) sin costo cargado: no entran al semáforo.</div>}
+        {sem.partidas.length > 1 && <ul className="rk-sempart">{sem.partidas.map((p) => <li key={p.sku}><Semaforo c={p.color} texto={p.sku + (p.margen_pct != null ? " · " + p.margen_pct + " %" : " · sin costo")} /></li>)}</ul>}
+      </div>}
+      {rojo && <p className="cl-error">Con este porcentaje la venta queda por debajo del margen mínimo. Baja el porcentaje o rechaza la solicitud.</p>}
+      {amarillo && <label className="rk-check"><input type="checkbox" checked={conf} onChange={(x) => setConf(x.target.checked)} /> Entiendo que no se recomienda este descuento y confirmo la autorización (queda en bitácora a mi nombre).</label>}
+      <div className="rk-acciones">
+        <button type="button" className="cl-btn cl-btn--danger" onClick={onRechazar}>Rechazar solicitud</button>
+        <button type="button" className="cl-btn cl-btn--primary" disabled={ocupado || rojo || !(v > 0)} onClick={guardar}>Guardar porcentaje y autorizar</button>
+      </div>
+    </section>);
 }
 
 function Aplicar({ s, onClose, onOk }) {
