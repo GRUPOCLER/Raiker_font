@@ -1,0 +1,129 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { req, money } from "./api.js";
+import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
+
+const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["admin", "Administrador"]];
+
+export default function Admin() {
+  const [tab, setTab] = useState("usuarios");
+  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"]];
+  return (<>
+    <div className="cl-pagehead"><h1>Administración</h1></div>
+    <div className="cl-tabs" role="tablist">{T.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
+    <div style={{ paddingTop: 16 }}>
+      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}
+    </div></>);
+}
+
+function Usuarios() {
+  const toast = useToast();
+  const [us, setUs] = useState(null); const [sucs, setSucs] = useState([]); const [zs, setZs] = useState([]); const [m, setM] = useState(null);
+  const cargar = useCallback(() => { req("/api/admin/usuarios").then(setUs); req("/api/sucursales").then(setSucs); req("/api/admin/zonas").then(setZs); }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+  if (!us) return <Cargando />;
+  const sn = (id) => sucs.find((s) => s.id === id)?.nombre, zn = (id) => zs.find((z) => z.id === id)?.nombre;
+  return (<>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}><button className="cl-btn" onClick={() => setM({ rol: "sucursal", activo: true })}>Nuevo usuario</button></div>
+    <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Sucursal / zona</th><th>Estatus</th><th></th></tr></thead>
+      <tbody>{us.map((u) => <tr key={u.id}><td className="cl-folio">{u.usuario}</td><td>{u.nombre}</td><td>{ROLES.find((r) => r[0] === u.rol)?.[1]}</td><td>{sn(u.sucursal_id) || zn(u.zona_id) || "-"}</td>
+        <td><span className={"cl-badge cl-badge--" + (u.activo ? "completado" : "neutro")}>{u.activo ? "Activo" : "Inactivo"}</span></td>
+        <td><button className="cl-btn cl-btn--ghost" onClick={() => setM({ ...u, password: "" })}>Editar</button></td></tr>)}</tbody></table></div>
+    {m && <UsuarioModal u={m} sucs={sucs} zs={zs} onClose={() => setM(null)} onOk={() => { setM(null); toast("ok", "Usuario guardado"); cargar(); }} />}
+  </>);
+}
+
+function UsuarioModal({ u, sucs, zs, onClose, onOk }) {
+  const [f, setF] = useState({ usuario: "", nombre: "", correo: "", sucursal_id: null, zona_id: null, password: "", ...u }); const [e, setE] = useState("");
+  const set = (k) => (x) => setF({ ...f, [k]: x.target.value });
+  const nuevo = !u.id;
+  async function go() {
+    setE("");
+    try {
+      await req(nuevo ? "/api/admin/usuarios" : "/api/admin/usuarios/" + u.id, { method: nuevo ? "POST" : "PUT", body: {
+        usuario: f.usuario, nombre: f.nombre, correo: f.correo || null, rol: f.rol, activo: f.activo, password: f.password || null,
+        sucursal_id: ["sucursal", "gerente"].includes(f.rol) ? Number(f.sucursal_id) || null : null, zona_id: f.rol === "encargado" ? Number(f.zona_id) || null : null } });
+      onOk();
+    } catch (x) { setE(x.mensaje); }
+  }
+  return <Modal titulo={nuevo ? "Nuevo usuario" : "Editar usuario"} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={go}>Guardar usuario</button></>}>
+    <Campo label="Usuario" id="uu"><input id="uu" className="cl-input" disabled={!nuevo} value={f.usuario} onChange={set("usuario")} /></Campo>
+    <Campo label="Nombre" id="un"><input id="un" className="cl-input" value={f.nombre} onChange={set("nombre")} /></Campo>
+    <Campo label="Correo" id="uc"><input id="uc" className="cl-input" value={f.correo || ""} onChange={set("correo")} /></Campo>
+    <Campo label="Rol" id="ur"><select id="ur" className="cl-input" value={f.rol} onChange={set("rol")}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
+    {["sucursal", "gerente"].includes(f.rol) && <Campo label="Sucursal" id="us"><select id="us" className="cl-input" value={f.sucursal_id || ""} onChange={set("sucursal_id")}><option value="">Elegir</option>{sucs.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></Campo>}
+    {f.rol === "encargado" && <Campo label="Zona" id="uz"><select id="uz" className="cl-input" value={f.zona_id || ""} onChange={set("zona_id")}><option value="">Elegir</option>{zs.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></Campo>}
+    <Campo label={nuevo ? "Contraseña inicial (mínimo 8)" : "Nueva contraseña (opcional)"} id="up" ayuda="El usuario deberá cambiarla al entrar."><input id="up" className="cl-input" type="password" autoComplete="new-password" value={f.password} onChange={set("password")} /></Campo>
+    <Campo label="Estatus" id="ua"><select id="ua" className="cl-input" value={f.activo ? "1" : "0"} onChange={(x) => setF({ ...f, activo: x.target.value === "1" })}><option value="1">Activo</option><option value="0">Inactivo</option></select></Campo>
+    {e && <span className="cl-error">{e}</span>}</Modal>;
+}
+
+function Zonas() {
+  const toast = useToast();
+  const [sucs, setSucs] = useState(null); const [zs, setZs] = useState([]); const [nz, setNz] = useState(""); const [e, setE] = useState("");
+  const cargar = useCallback(() => { req("/api/sucursales").then(setSucs); req("/api/admin/zonas").then(setZs); }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+  async function crear() { setE(""); try { await req("/api/admin/zonas", { method: "POST", body: { nombre: nz } }); setNz(""); toast("ok", "Zona creada"); cargar(); } catch (x) { setE(x.mensaje); } }
+  async function asignar(s, zona_id) { try { await req("/api/admin/sucursales/" + s.id, { method: "PUT", body: { zona_id: zona_id ? Number(zona_id) : null, activa: s.activa } }); cargar(); } catch (x) { toast("error", x.mensaje); } }
+  if (!sucs) return <Cargando />;
+  return (<>
+    <div className="rk-row"><Campo label="Nueva zona" id="nz" error={e}><input id="nz" className="cl-input" value={nz} onChange={(x) => setNz(x.target.value)} /></Campo><button className="cl-btn" onClick={crear} disabled={!nz.trim()}>Agregar zona</button></div>
+    <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Sucursal</th><th>Zona</th></tr></thead>
+      <tbody>{sucs.map((s) => <tr key={s.id}><td>{s.nombre}</td><td><select className="cl-input" aria-label={"Zona de " + s.nombre} value={s.zona_id || ""} onChange={(x) => asignar(s, x.target.value)}><option value="">Sin zona</option>{zs.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></td></tr>)}</tbody></table></div></>);
+}
+
+function Márgenes() {
+  const toast = useToast();
+  const [d, setD] = useState(null); const [v, setV] = useState({});
+  useEffect(() => { req("/api/admin/margenes").then((r) => { setD(r); const o = {}; r.margenes.forEach((m) => (o[m.tipo + "|" + m.clave] = String(m.descuento_max_pct))); setV(o); }); }, []);
+  if (!d) return <Cargando />;
+  const inp = (k, label) => <div className="cl-field" key={k}><label htmlFor={k}>{label}</label><input id={k} className="cl-input" inputMode="decimal" placeholder="Sin tope" value={v[k] || ""} onChange={(x) => setV({ ...v, [k]: x.target.value })} /></div>;
+  async function guardar() {
+    const items = Object.entries(v).filter(([, x]) => x !== "").map(([k, x]) => { const [tipo, ...c] = k.split("|"); return { tipo, clave: c.join("|"), descuento_max_pct: parseFloat(x) }; });
+    if (items.some((i) => !(i.descuento_max_pct >= 0 && i.descuento_max_pct <= 100))) return toast("error", "Los porcentajes deben estar entre 0 y 100");
+    try { await req("/api/admin/margenes", { method: "PUT", body: items }); toast("ok", "Márgenes guardados"); } catch (x) { toast("error", x.mensaje); }
+  }
+  return (<>
+    <p className="cl-muted">Descuento máximo permitido en %, sobre el precio con IVA. Prioridad: familia, luego grupo, luego general. Si el gerente autoriza arriba del tope, debe confirmarlo y queda registrado.</p>
+    <div className="rk-row" style={{ alignItems: "flex-end" }}>{inp("general|*", "General (todos los productos)")}<button className="cl-btn cl-btn--primary" onClick={guardar}>Guardar margenes</button></div>
+    {d.grupos.map((g) => <div key={g}><h2 className="rk-sec">{g}</h2><div className="rk-row">{inp("grupo|" + g, "Grupo " + g + " (%)")}</div>
+      <div className="rk-row">{d.familias.filter((f) => f.grupo === g).map((f) => inp("familia|" + f.familia, f.familia + " (%)"))}</div></div>)}</>);
+}
+
+function Catálogo() {
+  const toast = useToast();
+  const [q, setQ] = useState(""); const [rev, setRev] = useState(true); const [d, setD] = useState(null); const [m, setM] = useState(null);
+  const cargar = useCallback(() => { const p = new URLSearchParams({ q, solo_revisar: rev }); req("/api/admin/catalogo?" + p).then(setD); }, [q, rev]);
+  useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
+  return (<>
+    <div className="cl-filters"><div className="cl-field"><label htmlFor="cq">Buscar</label><input id="cq" className="cl-input" value={q} onChange={(x) => setQ(x.target.value)} /></div>
+      <div className="cl-field"><label htmlFor="cr">Mostrar</label><select id="cr" className="cl-input" value={rev ? "1" : "0"} onChange={(x) => setRev(x.target.value === "1")}><option value="1">Solo por revisar</option><option value="0">Todos</option></select></div></div>
+    {!d ? <Cargando /> : <>
+      <p className="cl-muted">{d.por_revisar} productos por revisar (traducción automatica, sin familia clara o descripcion repetida).</p>
+      <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>SKU</th><th>Descripción</th><th>Grupo / familia</th><th className="cl-num">Lista</th><th></th></tr></thead>
+        <tbody>{d.items.map((p) => <tr key={p.sku}><td className="cl-folio">{p.sku}</td><td>{p.descripcion}</td><td>{p.grupo} / {p.familia}</td><td className="cl-num">{money(p.precio_lista)}</td><td><button className="cl-btn cl-btn--ghost" onClick={() => setM(p)}>Editar</button></td></tr>)}</tbody></table></div></>}
+    {m && <ProductoModal p={m} onClose={() => setM(null)} onOk={() => { setM(null); toast("ok", "Producto actualizado"); cargar(); }} />}</>);
+}
+
+function ProductoModal({ p, onClose, onOk }) {
+  const [f, setF] = useState({ descripcion: p.descripcion, grupo: p.grupo, familia: p.familia }); const [e, setE] = useState("");
+  const set = (k) => (x) => setF({ ...f, [k]: x.target.value });
+  async function go() { try { await req("/api/admin/catalogo/" + encodeURIComponent(p.sku), { method: "PUT", body: { ...f, revisar: false } }); onOk(); } catch (x) { setE(x.mensaje); } }
+  return <Modal titulo={"Producto " + p.sku} onClose={onClose} acciones={<><button className="cl-btn" onClick={onClose}>Cancelar</button><button className="cl-btn cl-btn--primary" onClick={go}>Guardar y marcar revisado</button></>}>
+    {p.original && <p className="cl-muted">Original: {p.original}</p>}
+    <Campo label="Descripción" id="pd"><textarea id="pd" className="cl-input" rows={3} value={f.descripcion} onChange={set("descripcion")} /></Campo>
+    <Campo label="Grupo" id="pg"><input id="pg" className="cl-input" value={f.grupo} onChange={set("grupo")} /></Campo>
+    <Campo label="Familia" id="pf"><input id="pf" className="cl-input" value={f.familia} onChange={set("familia")} /></Campo>{e && <span className="cl-error">{e}</span>}</Modal>;
+}
+
+function Precios() {
+  const toast = useToast(); const [r, setR] = useState(null); const [ocupado, setOcupado] = useState(false);
+  async function subir(x) {
+    const file = x.target.files[0]; if (!file) return; setOcupado(true); setR(null);
+    const form = new FormData(); form.append("archivo", file);
+    try { setR(await req("/api/admin/precios/importar", { method: "POST", form })); toast("ok", "Lista de precios importada"); } catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); x.target.value = ""; }
+  }
+  return (<>
+    <p>Sube el Excel o CSV exportado de la plataforma. Debe traer una columna <strong>SKU</strong> y una <strong>Precio</strong> (IVA incluido) en la primera fila. Mientras no haya lista, la sucursal captura el precio a mano.</p>
+    <label className="cl-btn cl-btn--primary" style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>{ocupado ? "Importando..." : "Elegir archivo de precios"}<input type="file" accept=".xlsx,.csv" hidden onChange={subir} disabled={ocupado} /></label>
+    {r && <div style={{ marginTop: 16 }}><p><strong>{r.actualizados}</strong> precios actualizados, <strong>{r.omitidos}</strong> omitidos.</p>{r.detalle_omitidos.length > 0 && <ul>{r.detalle_omitidos.map((x) => <li key={x}>{x}</li>)}</ul>}</div>}</>);
+}
