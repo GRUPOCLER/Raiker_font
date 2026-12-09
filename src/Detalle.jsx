@@ -14,14 +14,14 @@ export default function Detalle({ yo }) {
   const listo = (t) => { toast("ok", t); setModal(null); cargar(); window.dispatchEvent(new Event("rk-refresca")); };
   if (err) return <div className="rk-aviso" role="alert">{err} <Link to="/">Volver</Link></div>;
   if (!s) return <Cargando />;
-  const puedeNueva = s.estado === "rechazada" && ["sucursal", "gerente"].includes(yo.rol) && s.creada_por === yo.nombre && !s.corregida_en;
+  const puedeNueva = s.estado === "rechazada" && ["sucursal", "gerente", "admin"].includes(yo.rol) && s.creada_por === yo.nombre && !s.corregida_en;
   return (
     <>
       <div className="cl-pagehead">
         <h1>{s.folio} <Estado e={s.estado} /></h1>
         <button className="cl-btn cl-btn--ghost" onClick={() => nav(-1)}>Volver</button>
         {s.puede_corregir_datos && <button className="cl-btn" onClick={() => setModal("datos")}>Corregir datos</button>}
-        {s.puede_aplicar && yo.rol === "encargado" && <button className="cl-btn cl-btn--primary" onClick={() => setModal("aplicar")}>Marcar como aplicada</button>}
+        {s.puede_aplicar && ["encargado", "admin"].includes(yo.rol) && <button className="cl-btn cl-btn--primary" onClick={() => setModal("aplicar")}>Marcar como aplicada</button>}
         {puedeNueva && <button className="cl-btn cl-btn--primary" onClick={() => nav("/nueva?previa=" + s.id)}>Crear solicitud corregida</button>}
       </div>
       {s.estado === "rechazada" && <div className="rk-aviso"><strong>Motivo del rechazo:</strong> {s.motivo_rechazo}{s.corregida_en && <> · Corregida en {s.corregida_en}</>}</div>}

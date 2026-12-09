@@ -14,7 +14,7 @@ export default function Lista({ vista, yo }) {
   const [items, setItems] = useState(null); const [err, setErr] = useState("");
   const [estado, setEstado] = useState(""); const [q, setQ] = useState(""); const [suc, setSuc] = useState("");
   const [sucs, setSucs] = useState([]);
-  const puedeCrear = ["sucursal", "gerente"].includes(yo.rol) && vista === "mias";
+  const puedeCrear = ["sucursal", "gerente", "admin"].includes(yo.rol) && vista === "mias";
   const verSuc = ["admin", "consulta"].includes(yo.rol) && vista === "todas";
   useEffect(() => { if (verSuc) req("/api/sucursales").then(setSucs).catch(() => {}); }, [verSuc]);
   useEffect(() => {

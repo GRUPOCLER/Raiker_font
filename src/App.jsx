@@ -57,9 +57,9 @@ function CambiarPassword({ onListo }) {
 function Shell({ yo, salir, resumen, recargarYo }) {
   const r = yo.rol;
   const links = [];
-  if (["sucursal", "gerente"].includes(r)) links.push(["/", "Mis solicitudes", resumen.rechazadas]);
-  if (r === "gerente") links.push(["/validar", "Por asignar %", resumen.por_validar]);
-  if (r === "encargado") links.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
+  if (["sucursal", "gerente", "admin"].includes(r)) links.push(["/", "Mis solicitudes", resumen.rechazadas]);
+  if (["gerente", "admin"].includes(r)) links.push(["/validar", "Por asignar %", resumen.por_validar]);
+  if (["encargado", "admin"].includes(r)) links.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
   if (["admin", "consulta", "encargado", "gerente"].includes(r)) links.push(["/todas", r === "admin" || r === "consulta" ? "Solicitudes" : "Historial"]);
   if (["admin", "consulta", "gerente", "encargado"].includes(r)) links.push(["/tablero", "Tablero"]);
   if (r === "admin") links.push(["/admin", "Administración"]);
@@ -79,7 +79,7 @@ function Shell({ yo, salir, resumen, recargarYo }) {
       <main className="cl-page">
         <div className="rk-wrap">
           <Routes>
-            <Route path="/" element={r === "sucursal" || r === "gerente" ? <Lista vista="mias" yo={yo} /> : <Navigate to={inicio === "/" ? "/todas" : inicio} replace />} />
+            <Route path="/" element={["sucursal", "gerente", "admin"].includes(r) ? <Lista vista="mias" yo={yo} /> : <Navigate to={inicio === "/" ? "/todas" : inicio} replace />} />
             <Route path="/nueva" element={<Nueva yo={yo} />} />
             <Route path="/validar" element={<Lista vista="validar" yo={yo} />} />
             <Route path="/aplicar" element={<Lista vista="aplicar" yo={yo} />} />
