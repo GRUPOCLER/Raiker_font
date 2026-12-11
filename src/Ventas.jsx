@@ -1,0 +1,76 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { descargar, req, money, fecha } from "./api.js";
+import { Cargando, useToast } from "./ui.jsx";
+
+const fx = (iso) => iso ? fecha(iso + "T12:00:00") : "";
+
+function Selector({ texto, onFile, ocupado, primario }) {
+  return <label className={"cl-btn" + (primario ? " cl-btn--primary" : "")} style={{ display: "inline-flex", alignItems: "center", cursor: "pointer" }}>
+    {ocupado ? "Procesando..." : texto}<input type="file" accept=".xlsx,.xlsm" hidden disabled={ocupado} onChange={(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) onFile(f); }} /></label>;
+}
+
+function CargaVentas({ onListo }) {
+  const toast = useToast(); const [arch, setArch] = useState(null); const [r, setR] = useState(null); const [ocupado, setOcupado] = useState(false);
+  async function enviar(file, confirmar) {
+    setOcupado(true);
+    const form = new FormData(); form.append("archivo", file);
+    try { const x = await req("/api/ventas/cargar?confirmar=" + confirmar, { method: "POST", form }); setR(x); if (x.aplicado) { toast("ok", "Ventas cargadas"); setArch(null); onListo(); } }
+    catch (e) { setR(null); toast("error", e.mensaje + (e.detalle?.errores ? " — " + e.detalle.errores.slice(0, 3).join("; ") : "")); }
+    finally { setOcupado(false); }
+  }
+  function elegir(f) { setArch(f); setR(null); enviar(f, false); }
+  return (<>
+    <p>Sube el Excel del reporte de ventas <strong>tal como sale de SAP</strong> (sin cambiar encabezados). Primero se revisa y te muestro qué pasaría; hasta que confirmes no se guarda nada.
+      Si un documento ya estaba cargado, <strong>se reemplaza</strong> (no se duplica), así que puedes volver a subir el mismo día o periodos que se traslapan.</p>
+    <Selector texto="Elegir archivo de ventas" onFile={elegir} ocupado={ocupado} primario={!r} />
+    {arch && <span className="cl-muted" style={{ marginLeft: 8 }}>{arch.name}</span>}
+    {r && <div style={{ marginTop: 16 }}>
+      <p><strong>{r.lineas}</strong> líneas en <strong>{r.documentos}</strong> documentos · del <strong>{fx(r.desde)}</strong> al <strong>{fx(r.hasta)}</strong> · venta neta <strong>{money(r.neto)}</strong> (sin IVA, ya con cancelaciones).
+        {r.documentos_a_reemplazar > 0 && <> <strong>{r.documentos_a_reemplazar}</strong> documentos ya existían y se reemplazarán.</>}</p>
+      {r.sin_maestro.length > 0 && <p className="cl-error">Almacenes sin registrar en el maestro: {r.sin_maestro.join(", ")}. Se cargan igual, pero no tendrán nombre correcto ni supervisor hasta subir la tabla de almacenes.</p>}
+      {r.n_errores > 0 && <div className="cl-error"><p>{r.n_errores} filas con error; corrige el archivo para poder cargar:</p><ul>{r.errores.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+      <table className="cl-table"><thead><tr><th>Almacén (SAP)</th><th>Líneas</th><th>Venta neta</th><th>Maestro</th></tr></thead>
+        <tbody>{r.almacenes.map((a) => <tr key={a.almacen}><td>{a.almacen}</td><td>{a.lineas}</td><td>{money(a.neto)}</td><td>{a.registrado ? "Sí" : "Falta"}</td></tr>)}</tbody></table>
+      {!r.aplicado && <div style={{ marginTop: 12 }}><button className="cl-btn cl-btn--primary" disabled={ocupado || r.n_errores > 0} onClick={() => enviar(arch, true)}>{ocupado ? "Cargando..." : "Confirmar y cargar"}</button>
+        <button className="cl-btn cl-btn--ghost" onClick={() => { setR(null); setArch(null); }}>Cancelar</button></div>}
+    </div>}</>);
+}
+
+function Almacenes({ refresca, onListo }) {
+  const toast = useToast(); const [d, setD] = useState(null); const [ocupado, setOcupado] = useState(false);
+  const cargar = useCallback(() => req("/api/ventas/almacenes").then(setD).catch((e) => toast("error", e.mensaje)), [toast]);
+  useEffect(() => { cargar(); }, [cargar, refresca]);
+  async function subir(file) {
+    setOcupado(true); const form = new FormData(); form.append("archivo", file);
+    try { const x = await req("/api/ventas/almacenes/importar", { method: "POST", form }); toast("ok", `${x.creados} nuevos, ${x.actualizados} actualizados`); cargar(); onListo(); }
+    catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); }
+  }
+  if (!d) return <Cargando />;
+  return (<>
+    <p>Maestro de almacenes: une el código de SAP con el nombre correcto, supervisor, ciudad y estatus. Sube la tabla <strong>ALMACENES</strong> (columnas ALMACEN, Nombre de almacén, CIUDAD, ESTADO, SUPERVISOR, ESTATUS, TIPO DE ALMACEN, CLASIFICACION); si el código ya existe, se actualiza.</p>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+      <button className="cl-btn" onClick={() => descargar("/api/ventas/plantilla-almacenes", "almacenes.xlsx").catch((e) => toast("error", e.mensaje))}>Descargar plantilla (con los códigos ya vistos en ventas)</button>
+      <Selector texto="Subir tabla de almacenes" onFile={subir} ocupado={ocupado} primario />
+    </div>
+    {d.sin_maestro.length > 0 && <p className="cl-error">Códigos en ventas sin registrar ({d.sin_maestro.length}): {d.sin_maestro.join(", ")}</p>}
+    {d.maestro.length === 0 ? <p className="cl-muted">Aún no hay almacenes registrados.</p> :
+      <table className="cl-table"><thead><tr><th>Código</th><th>Nombre</th><th>Ciudad</th><th>Estado</th><th>Supervisor</th><th>Estatus</th><th>Tipo</th></tr></thead>
+        <tbody>{d.maestro.map((a) => <tr key={a.codigo}><td>{a.codigo}</td><td>{a.nombre}</td><td>{a.ciudad}</td><td>{a.estado}</td><td>{a.supervisor}</td><td>{a.estatus}</td><td>{a.tipo}</td></tr>)}</tbody></table>}</>);
+}
+
+function Cargado({ refresca }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { req("/api/ventas/cargas").then(setD).catch(() => setD([])); }, [refresca]);
+  if (!d) return <Cargando />;
+  if (!d.length) return <p className="cl-muted">Todavía no hay ventas cargadas.</p>;
+  return <table className="cl-table"><thead><tr><th>Fecha</th><th>Almacenes</th><th>Líneas</th><th>Venta neta</th></tr></thead>
+    <tbody>{d.map((x) => <tr key={x.fecha}><td>{fx(x.fecha)}</td><td>{x.almacenes}</td><td>{x.lineas}</td><td>{money(x.neto)}</td></tr>)}</tbody></table>;
+}
+
+export default function Ventas() {
+  const [sub, setSub] = useState("carga"); const [n, setN] = useState(0); const sube = () => setN((x) => x + 1);
+  const S = [["carga", "Cargar ventas"], ["cargado", "Lo ya cargado"], ["almacenes", "Almacenes"]];
+  return (<>
+    <div className="cl-tabs" role="tablist" style={{ marginBottom: 12 }}>{S.map(([k, t]) => <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{t}</button>)}</div>
+    {sub === "carga" && <CargaVentas onListo={sube} />}{sub === "cargado" && <Cargado refresca={n} />}{sub === "almacenes" && <Almacenes refresca={n} onListo={sube} />}</>);
+}

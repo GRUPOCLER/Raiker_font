@@ -1,17 +1,18 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { descargar, req, money, fecha } from "./api.js";
 import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
+import Ventas from "./Ventas.jsx";
 
 const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["admin", "Administrador"]];
 
 export default function Admin() {
   const [tab, setTab] = useState("usuarios");
-  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"]];
+  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"], ["ventas", "Ventas (carga)"]];
   return (<>
     <div className="cl-pagehead"><h1>Administración</h1></div>
     <div className="cl-tabs" role="tablist">{T.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div style={{ paddingTop: 16 }}>
-      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}
+      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}{tab === "ventas" && <Ventas />}
     </div></>);
 }
 
