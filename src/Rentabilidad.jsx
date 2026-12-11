@@ -3,9 +3,9 @@ import { req } from "./api.js";
 import { Cargando, useToast } from "./ui.jsx";
 import { Kpi, Bloque, m0, n0, nombreMes } from "./Reportes.jsx";
 
-const COLOR = { estrella: "#e3f3e6", volumen: "#e6eefb", joya: "#fdf0d5", revisar: "#f6e4e2" };
-const BORDE = { estrella: "#2a7d3f", volumen: "#1d5fa8", joya: "#b7791f", revisar: "#b3261e" };
-const NOMBRE = { estrella: "Estrellas", volumen: "Volumen", joya: "Joyas", revisar: "Por revisar" };
+const COLOR = { estrella: "#e3f3e6", ancla: "#fdf0d5", oportunidad: "#e6eefb", revisar: "#f6e4e2" };
+const BORDE = { estrella: "#2a7d3f", ancla: "#b7791f", oportunidad: "#1d5fa8", revisar: "#b3261e" };
+const NOMBRE = { estrella: "Estrellas de utilidad", ancla: "Anclas de utilidad", oportunidad: "Oportunidades de margen", revisar: "Para revisar" };
 const p1 = (v) => v == null ? "—" : v.toFixed(1) + "%";
 
 export default function Rentabilidad({ ir }) {
@@ -38,18 +38,13 @@ export default function Rentabilidad({ ir }) {
       <Kpi t="Utilidad bruta estimada" v={m0(d.total.utilidad)} />
       <Kpi t="Margen bruto" v={p1(d.total.margen)} s="de la venta con costo" />
     </div>
-    <div style={{ display: "grid", gridTemplateColumns: "28px 1fr 1fr", gridTemplateRows: "auto auto auto", gap: 12, marginTop: 16, alignItems: "stretch" }}>
-      <span />
-      <div className="cl-muted" style={{ textAlign: "center", fontSize: 13 }}>Margen bajo</div><div className="cl-muted" style={{ textAlign: "center", fontSize: 13 }}>Margen alto</div>
-      {[["Utilidad alta", ["volumen", "estrella"]], ["Utilidad baja", ["revisar", "joya"]]].map(([eje, claves]) => <React.Fragment key={eje}>
-        <div className="cl-muted" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", textAlign: "center", fontSize: 13 }}>{eje}</div>
-        {claves.map((c) => d.resumen.find((g) => g.clave === c)).map((g) => <button key={g.clave} onClick={() => setF({ ...f, grupo: f.grupo === g.clave ? "" : g.clave })} aria-pressed={f.grupo === g.clave}
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginTop: 16 }}>
+      {d.resumen.map((g) => <button key={g.clave} onClick={() => setF({ ...f, grupo: f.grupo === g.clave ? "" : g.clave })} aria-pressed={f.grupo === g.clave}
         style={{ textAlign: "left", cursor: "pointer", padding: 14, borderRadius: 8, background: COLOR[g.clave], border: `2px solid ${f.grupo === g.clave ? BORDE[g.clave] : "transparent"}` }}>
         <div style={{ fontWeight: 700 }}>{g.nombre} · {g.skus} SKU</div><div>{g.criterio}</div><div style={{ marginTop: 4 }}>{g.accion}</div>
         <div className="cl-muted" style={{ marginTop: 6, fontSize: 13 }}>{g.participacion != null ? `${g.participacion}% de la venta · ${g.participacion_utilidad}% de la utilidad · margen ${p1(g.margen)}` : "sin ventas"}</div></button>)}
-      </React.Fragment>)}
     </div>
-    <p className="cl-muted" style={{ fontSize: 13 }}>Mismos 4 cuadrantes del forecast. Alta utilidad = {m0(d.umbrales.utilidad)} o más de utilidad bruta por SKU (cuartil superior). Alto margen = {p1(d.umbrales.margen)} o más (margen promedio ponderado). Toca un grupo para filtrar y otra vez para quitar el filtro.</p>
+    <p className="cl-muted" style={{ fontSize: 13 }}>Alta utilidad = {m0(d.umbrales.utilidad)} o más de utilidad bruta por SKU (cuartil superior; los valores iguales al corte cuentan como altos). Alto margen = {p1(d.umbrales.margen)} o más (margen promedio ponderado). Toca un grupo para filtrar y otra vez para quitar el filtro.</p>
     {d.lecturas.length > 0 && <Bloque titulo="Lo importante"><ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{d.lecturas.map((l, i) => <li key={i}>{l}</li>)}</ul></Bloque>}
     <Bloque titulo="Aportación por grupo">
       <table className="cl-table"><thead><tr><th>Grupo</th><th>SKU</th><th>Piezas</th><th>Venta neta</th><th>% venta</th><th>Costo estimado</th><th>Tickets con el SKU</th><th>Venta por ticket</th><th>Utilidad bruta</th><th>% utilidad</th><th>Margen</th></tr></thead>
