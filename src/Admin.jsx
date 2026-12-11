@@ -11,12 +11,12 @@ export default function Admin() {
   const [tab, setTab] = useState(est.tab || "pendientes"); const [sub, setSub] = useState(est.sub || "carga"); const [cuenta, setCuenta] = useState(null);
   const ir = (t, s) => { setTab(t); if (s) setSub(s); };
   useEffect(() => { req("/api/pendientes").then((x) => setCuenta(x.total)).catch(() => {}); }, []);
-  const T = [["pendientes", "Pendientes de carga" + (cuenta ? ` (${cuenta})` : "")], ["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"], ["ventas", "Ventas (carga)"]];
+  const T = [["pendientes", "Pendientes" + (cuenta ? ` (${cuenta})` : "")], ["ventas", "Cargar ventas y base"], ["catalogo", "Catálogo y precios"], ["reglas", "Reglas de descuento"], ["personas", "Personas y zonas"]];
   return (<>
     <div className="cl-pagehead"><h1>Administración</h1></div>
     <div className="cl-tabs" role="tablist">{T.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div style={{ paddingTop: 16 }}>
-      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}{tab === "ventas" && <Ventas key={sub} inicial={sub} onCambio={() => req("/api/pendientes").then((x) => setCuenta(x.total)).catch(() => {})} />}{tab === "pendientes" && <Pendientes ir={ir} onCuenta={setCuenta} />}
+      {tab === "personas" && <><Usuarios /><h2 className="rk-sec" style={{ marginTop: 32 }}>Zonas y sucursales</h2><Zonas /></>}{tab === "reglas" && <><Márgenes /><h2 className="rk-sec" style={{ marginTop: 32 }}>Descuentos preautorizados</h2><Preautorizados /></>}{tab === "catalogo" && <><Catálogo /><h2 className="rk-sec" style={{ marginTop: 32 }}>Lista de precios y costos</h2><Precios /></>}{tab === "ventas" && <Ventas key={sub} inicial={sub} onCambio={() => req("/api/pendientes").then((x) => setCuenta(x.total)).catch(() => {})} />}{tab === "pendientes" && <Pendientes ir={ir} onCuenta={setCuenta} />}
     </div></>);
 }
 

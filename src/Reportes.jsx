@@ -149,23 +149,22 @@ function Anual({ yo, nivel, sup, suc }) {
   </>);
 }
 
-export default function Reportes({ yo }) {
+export default function Reportes({ yo, vista = "anual" }) {
   const toast = useToast(); void toast;
   const esAdm = ["admin", "consulta"].includes(yo.rol);
-  const [tab, setTab] = useState("anual"); const [nivel, setNivel] = useState("director_general"); const [sup, setSup] = useState(""); const [suc, setSuc] = useState("");
+  const tab = vista; const [nivel, setNivel] = useState("director_general"); const [sup, setSup] = useState(""); const [suc, setSuc] = useState("");
   const [op, setOp] = useState(null);
   useEffect(() => { if (esAdm) req("/api/reportes").then((x) => setOp(x.opciones)).catch(() => {}); }, [esAdm]);
   const titulo = esAdm ? NIVELES.find(([v]) => v === nivel)[1] : { director_general: "Director general", director_comercial: "Director comercial", supervisor: "Supervisor de tiendas", gerente: "Gerente de tienda", sucursal: "Gerente de tienda" }[yo.rol] || "";
   return (<>
     <div className="cl-pagehead" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-      <h1>Ventas de tiendas · {titulo}</h1>
+      <h1>{tab === "anual" ? "Ventas de tiendas" : "Mes en curso"} · {titulo}</h1>
       {esAdm && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <select className="cl-input" aria-label="Nivel" value={nivel} onChange={(e) => { setNivel(e.target.value); setSup(""); setSuc(""); }}>{NIVELES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
         {nivel === "supervisor" && op && <select className="cl-input" aria-label="Supervisor" value={sup} onChange={(e) => setSup(e.target.value)}><option value="">Elige supervisor…</option>{op.supervisores.map((s) => <option key={s}>{s}</option>)}</select>}
         {nivel === "gerente" && op && <select className="cl-input" aria-label="Tienda" value={suc} onChange={(e) => setSuc(e.target.value)}><option value="">Elige tienda…</option>{op.sucursales.map((s) => <option key={s}>{s}</option>)}</select>}
       </div>}
     </div>
-    <div className="cl-tabs" role="tablist" style={{ marginBottom: 12 }}>{[["anual", "Resumen anual"], ["nivel", "Mes en curso por nivel"]].map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
     {tab === "anual" ? <Anual yo={yo} nivel={nivel} sup={sup} suc={suc} /> : <PorNivel yo={yo} nivel={nivel} sup={sup} suc={suc} />}
   </>);
 }

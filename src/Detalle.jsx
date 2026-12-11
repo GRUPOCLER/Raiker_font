@@ -12,7 +12,7 @@ export default function Detalle({ yo }) {
   const cargar = useCallback(() => req("/api/solicitudes/" + id).then(setS).catch((e) => setErr(e.mensaje)), [id]);
   useEffect(() => { cargar(); }, [cargar]);
   const listo = (t) => { toast("ok", t); setModal(null); cargar(); window.dispatchEvent(new Event("rk-refresca")); };
-  if (err) return <div className="rk-aviso" role="alert">{err} <Link to="/">Volver</Link></div>;
+  if (err) return <div className="rk-aviso" role="alert">{err} <Link to="/mias">Volver</Link></div>;
   if (!s) return <Cargando />;
   const puedeNueva = s.estado === "rechazada" && ["sucursal", "gerente", "admin"].includes(yo.rol) && s.creada_por === yo.nombre && !s.corregida_en;
   return (
@@ -28,7 +28,7 @@ export default function Detalle({ yo }) {
       {s.estado === "vencida" && <div className="rk-aviso">La autorización venció el {fecha(s.vence_en)} sin aplicarse. La sucursal debe solicitar de nuevo.</div>}
       {s.estado === "autorizada" && <div className="rk-aviso">Vence hoy a las 23:59 si no se aplica.</div>}
       {s.preautorizada && <div className="rk-ok">El descuento autorizado está dentro de un descuento preautorizado vigente.</div>}
-      {s.exceso_confirmado && <div className="rk-aviso">El monto autorizado excede el máximo por margen ({money(s.limite_monto)}); el gerente lo confirmó.</div>}
+      {s.exceso_confirmado && <div className="rk-aviso">Se autorizó un descuento marcado como no recomendado; el gerente lo confirmó.{s.limite_monto != null && <> Máximo por margen: {money(s.limite_monto)}.</>}</div>}
       {s.previa_folio && <p className="cl-muted">Corrige la solicitud <Link to={"/solicitud/" + (s.previa_id)}>{s.previa_folio}</Link>.</p>}
       <div className="cl-card" style={{ padding: 16 }}>
         <div className="cl-formgrid">
@@ -69,7 +69,7 @@ function Rechazar({ s, onClose, onOk }) {
     <Campo label="Motivo del rechazo" id="mo" error={e}><textarea id="mo" className="cl-input" rows={4} value={m} onChange={(x) => setM(x.target.value)} /></Campo></Modal>;
 }
 
-const SEM = { verde: ["verde", "Verde · descuento viable"], amarillo: ["amarillo", "Amarillo · no recomendado"], rojo: ["rojo", "Rojo · no autorizable"], sin_costo: ["gris", "Sin costo cargado"], sin_datos: ["gris", "Sin costos cargados"] };
+const SEM = { verde: ["verde", "Viable"], amarillo: ["amarillo", "No recomendado"], rojo: ["rojo", "No viable"], sin_costo: ["gris", "Sin costo cargado"], sin_datos: ["gris", "Sin costos cargados"] };
 const Semaforo = ({ c, texto }) => <span className={"rk-sem rk-sem--" + (SEM[c]?.[0] || "gris")}><span className="rk-sem__dot" aria-hidden="true" />{texto || SEM[c]?.[1] || c}</span>;
 
 function CapturaPorcentaje({ s, onRechazar, onOk }) {
@@ -107,9 +107,9 @@ function CapturaPorcentaje({ s, onRechazar, onOk }) {
         {sem.margen_pct != null && <span className="cl-muted" style={{ marginLeft: 8 }}>margen con este descuento: <strong>{sem.margen_pct} %</strong></span>}
         {sem.razones.map((r) => <div key={r} className="cl-muted">{r}</div>)}
         {sem.sin_costo > 0 && <div className="cl-muted">{sem.sin_costo} producto(s) sin costo cargado: no entran al semáforo.</div>}
-        {sem.partidas.length > 1 && <ul className="rk-sempart">{sem.partidas.map((p) => <li key={p.sku}><Semaforo c={p.color} texto={p.sku + (p.margen_pct != null ? " · " + p.margen_pct + " %" : " · sin costo")} /></li>)}</ul>}
+        {sem.partidas.length > 1 && <ul aria-label="Semáforo por producto" className="rk-sempart">{sem.partidas.map((p) => <li key={p.sku}><Semaforo c={p.color} texto={p.sku + (p.margen_pct != null ? " · " + p.margen_pct + " %" : p.color === "sin_costo" ? " · sin costo" : "")} /></li>)}</ul>}
       </div>}
-      {rojo && <p className="cl-error">Con este porcentaje la venta queda por debajo del margen mínimo. Baja el porcentaje o rechaza la solicitud.</p>}
+      {rojo && <p className="cl-error">Con este porcentaje la venta no es viable. Baja el porcentaje o rechaza la solicitud.</p>}
       {amarillo && <label className="rk-check"><input type="checkbox" checked={conf} onChange={(x) => setConf(x.target.checked)} /> Entiendo que no se recomienda este descuento y confirmo la autorización (queda en bitácora a mi nombre).</label>}
       <div className="rk-acciones">
         <button type="button" className="cl-btn cl-btn--danger" onClick={onRechazar}>Rechazar solicitud</button>

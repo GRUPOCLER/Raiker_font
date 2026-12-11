@@ -80,7 +80,7 @@ export default function Nueva({ yo }) {
     <form onSubmit={guardar} noValidate>
       <div className="cl-pagehead">
         <h1>{previa ? "Nueva solicitud corregida" : "Nueva solicitud de descuento"}</h1>
-        <Link className="cl-btn" to="/">Cancelar</Link>
+        <Link className="cl-btn" to="/mias">Cancelar</Link>
         <button className="cl-btn cl-btn--primary" disabled={ocupado}>{ocupado ? "Guardando..." : "Guardar solicitud"}</button>
       </div>
       {previa && <p className="cl-muted">Se copiaron los datos de la solicitud rechazada. Ajusta lo necesario; quedará ligada a la anterior.</p>}

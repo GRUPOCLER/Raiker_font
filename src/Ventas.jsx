@@ -109,7 +109,7 @@ export default function Ventas({ inicial = "carga", onCambio }) {
 
 
 const NIV = { urgente: ["Urgente", "#b3261e", "#fbeae8"], atencion: ["Atención", "#b7791f", "#fdf3df"], pendiente: ["Pendiente", "#1d5fa8", "#e8eefa"] };
-const SUBS = { cargar: ["ventas", "carga", "Cargar ventas"], almacenes: ["ventas", "almacenes", "Subir base"], costos: ["ventas", "costos", "Cargar costos"], usuarios: ["usuarios", null, "Ir a usuarios"] };
+const SUBS = { cargar: ["ventas", "carga", "Cargar ventas"], almacenes: ["ventas", "almacenes", "Subir base"], costos: ["ventas", "costos", "Cargar costos"], usuarios: ["personas", null, "Ir a usuarios"] };
 
 export function Pendientes({ ir, onCuenta }) {
   const toast = useToast(); const [d, setD] = useState(null);

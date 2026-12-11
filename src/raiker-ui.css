@@ -267,3 +267,27 @@ textarea.cl-input{padding:var(--space-2) var(--space-3);min-height:80px}
 }
 @media (prefers-reduced-motion:reduce){.cl-skeleton{animation:none}}
 @media print{.cl-topbar,.cl-filters,.cl-btn,.cl-toasts{display:none}body{background:#fff}}
+
+/* ---- Plataforma Raiker: navegacion por secciones e inicio ---- */
+.rk-subnav{background:var(--surface);border-bottom:1px solid var(--border)}
+.rk-subnav .rk-wrap{display:flex;gap:4px;overflow-x:auto;padding:0 16px}
+.rk-subnav a{padding:12px 14px;font-weight:500;color:var(--ink-2);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.rk-subnav a:hover{color:var(--ink)}
+.rk-subnav a.active{color:var(--accent);border-bottom-color:var(--primary);font-weight:600}
+.cl-nav a[aria-current="page"]{font-weight:700}
+.rk-hero{padding:8px 0 0}
+.rk-hero h1{margin:2px 0 0;font-size:28px}
+.rk-hero__kicker{margin:0;color:var(--ink-3);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.rk-historia{padding:18px 20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rk-historia p{margin:0}
+.rk-historia__titular{font-size:19px;font-weight:600;line-height:1.4}
+.rk-tareas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rk-tarea{display:flex;flex-direction:column;gap:4px;padding:16px;text-decoration:none;color:var(--ink);border-left:4px solid var(--primary)}
+.rk-tarea:hover{box-shadow:var(--shadow-2)}
+.rk-tarea--urgente{border-left-color:var(--danger-fill)}
+.rk-tarea__n{font-size:30px;font-weight:700;line-height:1}
+.rk-tarea__b{color:var(--accent);font-weight:600;margin-top:4px}
+@media(max-width:700px){.cl-nav{overflow-x:auto}.rk-hero h1{font-size:22px}}
+.rk-sembox .rk-sem{font-size:18px}
+.rk-historia .rk-row{width:100%}
+.rk-historia .rk-row>.cl-card{flex:1 1 200px}

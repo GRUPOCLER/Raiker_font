@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Routes, Route, NavLink, Navigate, Link, useNavigate } from "react-router-dom";
+import { Routes, Route, NavLink, Navigate, Link, useNavigate, useLocation } from "react-router-dom";
 import { req, setToken, hayToken } from "./api.js";
 import { ToastProvider, useToast, Modal, Campo, Cargando } from "./ui.jsx";
 import Lista from "./Lista.jsx";
@@ -10,6 +10,7 @@ import Admin from "./Admin.jsx";
 import Reportes from "./Reportes.jsx";
 import Ecommerce from "./Ecommerce.jsx";
 import Rentabilidad from "./Rentabilidad.jsx";
+import Inicio from "./Inicio.jsx";
 
 function Login({ onOk }) {
   const [u, setU] = useState(""); const [p, setP] = useState("");
@@ -23,7 +24,8 @@ function Login({ onOk }) {
     <div className="cl-login" style={{ minHeight: "100vh" }}>
       <section className="cl-login__marca">
         <span className="cl-login__lema" role="img" aria-label="Raiker, maquinaria y herramientas"></span>
-        <h1>Solicitud de descuentos</h1>
+        <h1>Plataforma Raiker</h1>
+        <p>Ventas, productos y descuentos en un solo lugar.</p>
       </section>
       <main className="cl-login__card">
         <h2>Inicia sesión</h2>
@@ -57,51 +59,82 @@ function CambiarPassword({ onListo }) {
   );
 }
 
+const SECCIONES = [
+  ["inicio", "Inicio", "/"],
+  ["descuentos", "Descuentos", null],
+  ["ventas", "Ventas y productos", null],
+  ["admin", "Administración", "/admin"],
+];
+
+function enlaces(r, resumen) {
+  const verRep = ["admin", "consulta", "director_general", "director_comercial", "supervisor", "gerente", "sucursal"].includes(r);
+  const desc = [];
+  if (["sucursal", "gerente", "admin"].includes(r)) desc.push(["/mias", "Mis solicitudes", resumen.rechazadas]);
+  if (["gerente", "admin"].includes(r)) desc.push(["/validar", "Por asignar %", resumen.por_validar]);
+  if (["encargado", "admin"].includes(r)) desc.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
+  if (["admin", "consulta", "encargado", "gerente"].includes(r)) desc.push(["/todas", ["admin", "consulta"].includes(r) ? "Todas" : "Historial"]);
+  if (["admin", "consulta", "gerente", "encargado"].includes(r)) desc.push(["/panorama", "Panorama"]);
+  const ven = [];
+  if (verRep) ven.push(["/ventas", "Resumen anual"], ["/ventas/mes", "Mes en curso"]);
+  if (["admin", "ecommerce", "director_general"].includes(r)) ven.push(["/ventas/ecommerce", "E-commerce"]);
+  if (["admin", "consulta", "director_general", "director_comercial"].includes(r)) ven.push(["/ventas/rentabilidad", "Rentabilidad"]);
+  return { descuentos: desc, ventas: ven };
+}
+
+function seccionDe(path) {
+  if (path.startsWith("/ventas")) return "ventas";
+  if (path.startsWith("/admin")) return "admin";
+  if (["/mias", "/validar", "/aplicar", "/todas", "/panorama", "/nueva", "/solicitud"].some((p) => path.startsWith(p))) return "descuentos";
+  return "inicio";
+}
+
 function Shell({ yo, salir, resumen, recargarYo }) {
   const r = yo.rol;
   const nav = useNavigate();
-  const links = [];
-  const verRep = ["admin", "consulta", "director_general", "director_comercial", "supervisor", "gerente", "sucursal"].includes(r);
+  const { pathname } = useLocation();
+  const L = enlaces(r, resumen);
   const verRent = ["admin", "consulta", "director_general", "director_comercial"].includes(r);
   const verEco = ["admin", "ecommerce", "director_general"].includes(r);
-  if (["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Ventas de tiendas"]);
-  if (r === "ecommerce") links.push(["/ecommerce", "E-commerce"]);
-  if (["sucursal", "gerente", "admin"].includes(r)) links.push(["/", "Mis solicitudes", resumen.rechazadas]);
-  if (["gerente", "admin"].includes(r)) links.push(["/validar", "Por asignar %", resumen.por_validar]);
-  if (["encargado", "admin"].includes(r)) links.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
-  if (["admin", "consulta", "encargado", "gerente"].includes(r)) links.push(["/todas", r === "admin" || r === "consulta" ? "Solicitudes" : "Historial"]);
-  if (["admin", "consulta", "gerente", "encargado"].includes(r)) links.push(["/tablero", "Tablero"]);
-  if (verRep && !["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Ventas de tiendas"]);
-  if (verRent) links.push(["/rentabilidad", "Rentabilidad"]);
-  if (verEco && r !== "ecommerce") links.push(["/ecommerce", "E-commerce"]);
-  if (r === "admin") links.push(["/admin", "Administración"]);
-  const inicio = links[0]?.[0] || "/";
+  const secs = SECCIONES.filter(([k]) => k === "inicio" || (k === "admin" ? r === "admin" : L[k]?.length));
+  const actual = seccionDe(pathname);
+  const subs = L[actual] || [];
+  const aDesc = L.descuentos[0]?.[0], aVen = L.ventas[0]?.[0];
+  const destino = (k, fijo) => fijo || (k === "descuentos" ? aDesc : aVen);
+  const insignia = (k) => k === "descuentos" ? (resumen.por_validar || 0) + (resumen.por_aplicar || 0) + (resumen.rechazadas || 0) : 0;
+  const primeraVentas = L.ventas[0]?.[0] || "/";
   return (
     <>
       <header className="cl-topbar">
-        <Link className="cl-brand" to={inicio} aria-label="Ir al inicio"><span className="cl-logo" role="img" aria-label="Raiker"></span><small>Solicitud de descuentos</small></Link>
+        <Link className="cl-brand" to="/" aria-label="Plataforma Raiker, ir al inicio"><span className="cl-logo" role="img" aria-label="Raiker"></span><small>Plataforma</small></Link>
         <nav className="cl-nav" aria-label="Principal">
-          {links.map(([to, t, n]) => (
-            <NavLink key={to} to={to} end={to === "/"}>{t}{n ? ` (${n})` : ""}</NavLink>
-          ))}
+          {secs.map(([k, t, fijo]) => <Link key={k} to={destino(k, fijo)} className={actual === k ? "active" : ""} aria-current={actual === k ? "page" : undefined}>{t}{insignia(k) ? ` (${insignia(k)})` : ""}</Link>)}
         </nav>
         <span className="cl-user">{yo.nombre}{yo.sucursal ? " · " + yo.sucursal : ""}</span>
         <button className="cl-btn cl-btn--ghost" onClick={salir}>Salir</button>
       </header>
+      {subs.length > 1 && <nav className="rk-subnav" aria-label="Secciones">
+        <div className="rk-wrap">{subs.map(([to, t, n]) => <NavLink key={to} to={to} end>{t}{n ? ` (${n})` : ""}</NavLink>)}</div>
+      </nav>}
       <main className="cl-page">
         <div className="rk-wrap">
           <Routes>
-            <Route path="/" element={["sucursal", "gerente", "admin"].includes(r) ? <Lista vista="mias" yo={yo} /> : <Navigate to={inicio === "/" ? "/todas" : inicio} replace />} />
+            <Route path="/" element={<Inicio yo={yo} resumen={resumen} />} />
+            <Route path="/mias" element={<Lista vista="mias" yo={yo} />} />
             <Route path="/nueva" element={<Nueva yo={yo} />} />
             <Route path="/validar" element={<Lista vista="validar" yo={yo} />} />
             <Route path="/aplicar" element={<Lista vista="aplicar" yo={yo} />} />
             <Route path="/todas" element={<Lista vista="todas" yo={yo} />} />
             <Route path="/solicitud/:id" element={<Detalle yo={yo} />} />
-            <Route path="/reportes" element={verRep ? <Reportes yo={yo} /> : <Navigate to="/" replace />} />
-            <Route path="/rentabilidad" element={verRent ? <Rentabilidad ir={r === "admin" ? (t, sub) => nav("/admin", { state: { tab: t, sub } }) : null} /> : <Navigate to="/" replace />} />
-            <Route path="/ecommerce" element={verEco ? <Ecommerce /> : <Navigate to="/" replace />} />
-            <Route path="/tablero" element={<Tablero />} />
+            <Route path="/panorama" element={<Tablero />} />
+            <Route path="/ventas" element={L.ventas.some(([t]) => t === "/ventas") ? <Reportes yo={yo} vista="anual" /> : <Navigate to={primeraVentas} replace />} />
+            <Route path="/ventas/mes" element={L.ventas.some(([t]) => t === "/ventas/mes") ? <Reportes yo={yo} vista="nivel" /> : <Navigate to="/" replace />} />
+            <Route path="/ventas/rentabilidad" element={verRent ? <Rentabilidad ir={r === "admin" ? (t, sub) => nav("/admin", { state: { tab: t, sub } }) : null} /> : <Navigate to="/" replace />} />
+            <Route path="/ventas/ecommerce" element={verEco ? <Ecommerce /> : <Navigate to="/" replace />} />
             <Route path="/admin" element={r === "admin" ? <Admin /> : <Navigate to="/" replace />} />
+            <Route path="/reportes" element={<Navigate to="/ventas" replace />} />
+            <Route path="/ecommerce" element={<Navigate to="/ventas/ecommerce" replace />} />
+            <Route path="/rentabilidad" element={<Navigate to="/ventas/rentabilidad" replace />} />
+            <Route path="/tablero" element={<Navigate to="/panorama" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

@@ -1,4 +1,4 @@
-# Raiker - Solicitud de descuentos (front)
+# Plataforma Raiker (front)
 
 React + Vite con el sistema de diseño RAIKER UI (`src/raiker-ui.css`, clases `cl-*`).
 
@@ -8,8 +8,10 @@ React + Vite con el sistema de diseño RAIKER UI (`src/raiker-ui.css`, clases `c
 ## Local
 `npm install && npm run dev` (usa proxy a http://127.0.0.1:8000, o `VITE_PROXY`).
 
-## Pantallas por rol
-- Sucursal: Mis solicitudes, Nueva solicitud, detalle.
-- Gerente: Por validar (autorizar con monto / rechazar con motivo / corregir datos), Historial, Tablero.
-- Encargado de zona: Por aplicar (fecha + folio R1), Historial, Tablero.
-- Consulta / Administrador: Solicitudes, Tablero; Administración (usuarios, zonas, márgenes, catálogo, lista de precios).
+## Estructura
+Inicio (historia por rol: qué pasa, qué necesita atención, qué hacer) · Descuentos (solicitudes, asignar %, aplicar, historial, panorama) · Ventas y productos (resumen anual, mes en curso, e-commerce, rentabilidad) · Administración (pendientes, cargas, catálogo y precios, reglas de descuento, personas y zonas).
+
+## Quién ve qué
+- Sucursal / gerente / encargado / supervisor: solo ven el **semáforo** de viabilidad del descuento (viable, no recomendado, no viable). Nunca costos, márgenes ni límites.
+- Administrador, consulta, director general y director comercial: ven márgenes y límites.
+- Reportes de ventas por nivel: director general, director comercial, supervisor, gerente. E-commerce: administrador, e-commerce y director general.
