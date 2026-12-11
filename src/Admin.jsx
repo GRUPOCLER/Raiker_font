@@ -3,7 +3,7 @@ import { descargar, req, money, fecha } from "./api.js";
 import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
 import Ventas from "./Ventas.jsx";
 
-const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["director_general", "Director general"], ["director_comercial", "Director comercial"], ["supervisor", "Supervisor de tiendas (su nombre debe ser igual al del maestro)"], ["admin", "Administrador"]];
+const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["director_general", "Director general"], ["director_comercial", "Director comercial"], ["supervisor", "Supervisor de tiendas (su nombre debe ser igual al del maestro)"], ["ecommerce", "E-commerce"], ["admin", "Administrador"]];
 
 export default function Admin() {
   const [tab, setTab] = useState("usuarios");

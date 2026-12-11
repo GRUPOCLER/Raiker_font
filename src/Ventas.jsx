@@ -53,12 +53,13 @@ function Almacenes({ refresca, onListo }) {
   }
   if (!d) return <Cargando />;
   return (<>
-    <p><strong>Base completa:</strong> sube el libro DATOS SUCURSALES (Excel) con las hojas <strong>SUCURSALES Y ALMACENES</strong>, <strong>PRESUPUESTO</strong> y <strong>VENTAS OFFLINE</strong>. Cada hoja que traiga reemplaza lo anterior; las demás se ignoran. Se puede volver a subir cuando cambie algo.</p>
+    <p><strong>Base completa:</strong> sube el libro DATOS SUCURSALES (Excel) con las hojas <strong>SUCURSALES Y ALMACENES</strong>, <strong>PRESUPUESTO</strong>, <strong>VENTAS OFFLINE</strong> y <strong>PRESUPUESTO 2025 VS 2026 TIENDA</strong> (venta mensual 2025 para comparar). Cada hoja que traiga reemplaza lo anterior; las demás se ignoran. Se puede volver a subir cuando cambie algo.</p>
     <Selector texto="Subir libro de la base" onFile={subirBase} ocupado={ocupado} primario />
     {rb && <div style={{ margin: "12px 0" }}>
       {rb.almacenes && <p>Almacenes: <strong>{rb.almacenes.creados}</strong> nuevos, <strong>{rb.almacenes.actualizados}</strong> actualizados.</p>}
       {rb.presupuesto && <p>Presupuesto: <strong>{rb.presupuesto.filas}</strong> meses-sucursal ({fx(rb.presupuesto.desde)} a {fx(rb.presupuesto.hasta)}); {rb.presupuesto.omitidas_no_existe} omitidos por "No existe", {rb.presupuesto.invalidas} sin monto.
         {rb.presupuesto.sin_almacen.length > 0 && <span className="cl-error"> Sin almacén en el maestro: {rb.presupuesto.sin_almacen.join(", ")}.</span>}</p>}
+      {rb.historial_2025 && <p>Historial 2025: <strong>{rb.historial_2025.filas}</strong> meses-tienda de <strong>{rb.historial_2025.tiendas}</strong> tiendas, total {money(rb.historial_2025.total)}.</p>}
       {rb.metas && <p>Metas: <strong>{rb.metas.filas}</strong> registros de <strong>{rb.metas.vendedores}</strong> vendedor(es).</p>}
     </div>}
     <hr style={{ margin: "16px 0" }} />
