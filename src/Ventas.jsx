@@ -45,9 +45,24 @@ function Almacenes({ refresca, onListo }) {
     try { const x = await req("/api/ventas/almacenes/importar", { method: "POST", form }); toast("ok", `${x.creados} nuevos, ${x.actualizados} actualizados`); cargar(); onListo(); }
     catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); }
   }
+  const [rb, setRb] = useState(null);
+  async function subirBase(file) {
+    setOcupado(true); setRb(null); const form = new FormData(); form.append("archivo", file);
+    try { setRb(await req("/api/ventas/base/importar", { method: "POST", form })); toast("ok", "Base importada"); cargar(); onListo(); }
+    catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); }
+  }
   if (!d) return <Cargando />;
   return (<>
-    <p>Maestro de almacenes: une el código de SAP con el nombre correcto, supervisor, ciudad y estatus. Sube la tabla <strong>ALMACENES</strong> (columnas ALMACEN, Nombre de almacén, CIUDAD, ESTADO, SUPERVISOR, ESTATUS, TIPO DE ALMACEN, CLASIFICACION); si el código ya existe, se actualiza.</p>
+    <p><strong>Base completa:</strong> sube el libro DATOS SUCURSALES (Excel) con las hojas <strong>SUCURSALES Y ALMACENES</strong>, <strong>PRESUPUESTO</strong> y <strong>VENTAS OFFLINE</strong>. Cada hoja que traiga reemplaza lo anterior; las demás se ignoran. Se puede volver a subir cuando cambie algo.</p>
+    <Selector texto="Subir libro de la base" onFile={subirBase} ocupado={ocupado} primario />
+    {rb && <div style={{ margin: "12px 0" }}>
+      {rb.almacenes && <p>Almacenes: <strong>{rb.almacenes.creados}</strong> nuevos, <strong>{rb.almacenes.actualizados}</strong> actualizados.</p>}
+      {rb.presupuesto && <p>Presupuesto: <strong>{rb.presupuesto.filas}</strong> meses-sucursal ({fx(rb.presupuesto.desde)} a {fx(rb.presupuesto.hasta)}); {rb.presupuesto.omitidas_no_existe} omitidos por "No existe", {rb.presupuesto.invalidas} sin monto.
+        {rb.presupuesto.sin_almacen.length > 0 && <span className="cl-error"> Sin almacén en el maestro: {rb.presupuesto.sin_almacen.join(", ")}.</span>}</p>}
+      {rb.metas && <p>Metas: <strong>{rb.metas.filas}</strong> registros de <strong>{rb.metas.vendedores}</strong> vendedor(es).</p>}
+    </div>}
+    <hr style={{ margin: "16px 0" }} />
+    <p>Solo tabla de almacenes (opcional): une el código de SAP con el nombre correcto, supervisor, ciudad y estatus. Sube la tabla <strong>ALMACENES</strong> (columnas ALMACEN, Nombre de almacén, CIUDAD, ESTADO, SUPERVISOR, ESTATUS, TIPO DE ALMACEN, CLASIFICACION); si el código ya existe, se actualiza.</p>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
       <button className="cl-btn" onClick={() => descargar("/api/ventas/plantilla-almacenes", "almacenes.xlsx").catch((e) => toast("error", e.mensaje))}>Descargar plantilla (con los códigos ya vistos en ventas)</button>
       <Selector texto="Subir tabla de almacenes" onFile={subir} ocupado={ocupado} primario />
