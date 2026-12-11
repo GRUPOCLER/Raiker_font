@@ -69,7 +69,7 @@ function PorNivel({ yo, nivel, sup, suc }) {
 
       {tiendas.length > 0 && <Bloque titulo={niv === "gerente" ? "Tu tienda" : "Tiendas"} nota={niv === "gerente" ? "" : "Ordenadas por venta neta del periodo."}>
         <table className="cl-table"><thead><tr><th>Tienda</th>{niv !== "supervisor" && niv !== "gerente" && <th>Supervisor</th>}<th>Venta neta</th><th>Tickets</th><th>Ticket prom.</th><th>Presupuesto</th><th>Avance</th><th>Contra lo esperado</th></tr></thead>
-          <tbody>{tiendas.map((t) => <tr key={t.sucursal}><td>{t.sucursal}{t.clasificacion ? <span className="cl-muted"> · {t.clasificacion}</span> : ""}</td>{niv !== "supervisor" && niv !== "gerente" && <td>{t.supervisor || "—"}</td>}
+          <tbody>{tiendas.map((t) => <tr key={t.sucursal}><td>{t.sucursal}{t.clasificacion ? <span className="cl-muted"> · {t.clasificacion}</span> : ""}{t.abierta === false ? <b style={{ color: "var(--danger, #b3261e)" }}> · Cerrada</b> : ""}</td>{niv !== "supervisor" && niv !== "gerente" && <td>{t.supervisor || "—"}</td>}
             <td>{m0(t.neto)}</td><td>{n0(t.tickets)}</td><td>{m0(t.ticket_prom)}</td><td>{m0(t.presupuesto)}</td><td>{pct(t.avance)}</td><td><Estado v={t.vs_esperado} /></td></tr>)}</tbody></table>
       </Bloque>}
 
@@ -138,9 +138,9 @@ function Anual({ yo, nivel, sup, suc }) {
     </Bloque>
     <Bloque titulo="Lo importante"><ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{d.relato.map((r, i) => <li key={i}>{r}</li>)}</ul></Bloque>
     <Bloque titulo="Detalle por mes">
-      <table className="cl-table"><thead><tr><th>Mes</th><th>{d.anio}</th><th>{d.anterior}</th><th>Variación</th><th>Presupuesto</th></tr></thead>
+      <table className="cl-table"><thead><tr><th>Mes</th><th>{d.anio}</th><th>{d.anterior}</th><th>Variación</th><th>Presupuesto</th><th>Tickets</th><th>Ticket prom.</th></tr></thead>
         <tbody>{d.meses.map((m) => <tr key={m.mes}><td><span style={{ textTransform: "capitalize" }}>{m.nombre}</span>{m.parcial ? " (en curso)" : ""}</td><td>{m0(m.actual)}</td><td>{m0(m.anterior)}</td>
-          <td>{m.var_pct == null ? "—" : (m.var_pct >= 0 ? "▲ " : "▼ ") + pct(Math.abs(m.var_pct))}</td><td>{m0(m.presupuesto)}</td></tr>)}</tbody></table>
+          <td>{m.var_pct == null ? "—" : (m.var_pct >= 0 ? "▲ " : "▼ ") + pct(Math.abs(m.var_pct))}</td><td>{m0(m.presupuesto)}</td><td>{m.tickets != null ? n0(m.tickets) : "—"}</td><td>{m0(m.ticket_prom)}</td></tr>)}</tbody></table>
     </Bloque>
     {d.tiendas.length > 0 && <Bloque titulo="Tiendas: acumulado contra el año anterior" nota="Mismos meses completos en ambos años.">
       <table className="cl-table"><thead><tr><th>Tienda</th><th>{d.anio}</th><th>{d.anterior}</th><th>Variación</th></tr></thead>

@@ -1,18 +1,22 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { descargar, req, money, fecha } from "./api.js";
 import { Modal, Campo, Cargando, useToast } from "./ui.jsx";
-import Ventas from "./Ventas.jsx";
+import { useLocation } from "react-router-dom";
+import Ventas, { Pendientes } from "./Ventas.jsx";
 
 const ROLES = [["sucursal", "Sucursal"], ["gerente", "Gerente"], ["encargado", "Encargado de aplicar"], ["consulta", "Consulta"], ["director_general", "Director general"], ["director_comercial", "Director comercial"], ["supervisor", "Supervisor de tiendas (su nombre debe ser igual al del maestro)"], ["ecommerce", "E-commerce"], ["admin", "Administrador"]];
 
 export default function Admin() {
-  const [tab, setTab] = useState("usuarios");
-  const T = [["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"], ["ventas", "Ventas (carga)"]];
+  const loc = useLocation(); const est = loc.state || {};
+  const [tab, setTab] = useState(est.tab || "pendientes"); const [sub, setSub] = useState(est.sub || "carga"); const [cuenta, setCuenta] = useState(null);
+  const ir = (t, s) => { setTab(t); if (s) setSub(s); };
+  useEffect(() => { req("/api/pendientes").then((x) => setCuenta(x.total)).catch(() => {}); }, []);
+  const T = [["pendientes", "Pendientes de carga" + (cuenta ? ` (${cuenta})` : "")], ["usuarios", "Usuarios"], ["zonas", "Zonas y sucursales"], ["margenes", "Márgenes"], ["preautorizados", "Preautorizados"], ["catalogo", "Catálogo"], ["precios", "Lista de precios"], ["ventas", "Ventas (carga)"]];
   return (<>
     <div className="cl-pagehead"><h1>Administración</h1></div>
     <div className="cl-tabs" role="tablist">{T.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div style={{ paddingTop: 16 }}>
-      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}{tab === "ventas" && <Ventas />}
+      {tab === "usuarios" && <Usuarios />}{tab === "zonas" && <Zonas />}{tab === "margenes" && <Márgenes />}{tab === "preautorizados" && <Preautorizados />}{tab === "catalogo" && <Catálogo />}{tab === "precios" && <Precios />}{tab === "ventas" && <Ventas key={sub} inicial={sub} onCambio={() => req("/api/pendientes").then((x) => setCuenta(x.total)).catch(() => {})} />}{tab === "pendientes" && <Pendientes ir={ir} onCuenta={setCuenta} />}
     </div></>);
 }
 

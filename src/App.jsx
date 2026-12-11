@@ -9,6 +9,7 @@ import Tablero from "./Tablero.jsx";
 import Admin from "./Admin.jsx";
 import Reportes from "./Reportes.jsx";
 import Ecommerce from "./Ecommerce.jsx";
+import Rentabilidad from "./Rentabilidad.jsx";
 
 function Login({ onOk }) {
   const [u, setU] = useState(""); const [p, setP] = useState("");
@@ -58,8 +59,10 @@ function CambiarPassword({ onListo }) {
 
 function Shell({ yo, salir, resumen, recargarYo }) {
   const r = yo.rol;
+  const nav = useNavigate();
   const links = [];
   const verRep = ["admin", "consulta", "director_general", "director_comercial", "supervisor", "gerente", "sucursal"].includes(r);
+  const verRent = ["admin", "consulta", "director_general", "director_comercial"].includes(r);
   const verEco = ["admin", "ecommerce", "director_general"].includes(r);
   if (["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Ventas de tiendas"]);
   if (r === "ecommerce") links.push(["/ecommerce", "E-commerce"]);
@@ -69,6 +72,7 @@ function Shell({ yo, salir, resumen, recargarYo }) {
   if (["admin", "consulta", "encargado", "gerente"].includes(r)) links.push(["/todas", r === "admin" || r === "consulta" ? "Solicitudes" : "Historial"]);
   if (["admin", "consulta", "gerente", "encargado"].includes(r)) links.push(["/tablero", "Tablero"]);
   if (verRep && !["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Ventas de tiendas"]);
+  if (verRent) links.push(["/rentabilidad", "Rentabilidad"]);
   if (verEco && r !== "ecommerce") links.push(["/ecommerce", "E-commerce"]);
   if (r === "admin") links.push(["/admin", "Administración"]);
   const inicio = links[0]?.[0] || "/";
@@ -94,6 +98,7 @@ function Shell({ yo, salir, resumen, recargarYo }) {
             <Route path="/todas" element={<Lista vista="todas" yo={yo} />} />
             <Route path="/solicitud/:id" element={<Detalle yo={yo} />} />
             <Route path="/reportes" element={verRep ? <Reportes yo={yo} /> : <Navigate to="/" replace />} />
+            <Route path="/rentabilidad" element={verRent ? <Rentabilidad ir={r === "admin" ? (t, sub) => nav("/admin", { state: { tab: t, sub } }) : null} /> : <Navigate to="/" replace />} />
             <Route path="/ecommerce" element={verEco ? <Ecommerce /> : <Navigate to="/" replace />} />
             <Route path="/tablero" element={<Tablero />} />
             <Route path="/admin" element={r === "admin" ? <Admin /> : <Navigate to="/" replace />} />

@@ -83,10 +83,47 @@ function Cargado({ refresca }) {
     <tbody>{d.map((x) => <tr key={x.fecha}><td>{fx(x.fecha)}</td><td>{x.almacenes}</td><td>{x.lineas}</td><td>{money(x.neto)}</td></tr>)}</tbody></table>;
 }
 
-export default function Ventas() {
-  const [sub, setSub] = useState("carga"); const [n, setN] = useState(0); const sube = () => setN((x) => x + 1);
-  const S = [["carga", "Cargar ventas"], ["cargado", "Lo ya cargado"], ["almacenes", "Almacenes"]];
+function Costos({ onListo }) {
+  const toast = useToast(); const [r, setR] = useState(null); const [ocupado, setOcupado] = useState(false);
+  async function subir(file) {
+    setOcupado(true); setR(null); const form = new FormData(); form.append("archivo", file);
+    try { setR(await req("/api/pendientes/costos/importar", { method: "POST", form })); toast("ok", "Costos cargados"); onListo(); } catch (e) { toast("error", e.mensaje); } finally { setOcupado(false); }
+  }
+  return (<>
+    <p>Costo por SKU (<strong>sin IVA</strong>) y, si quieres, su <strong>categoría</strong> (Agricultura, Construcción, Bombeo…). Con esto se calculan margen, utilidad y la matriz de rentabilidad. Si el SKU también está en el catálogo de descuentos, ahí se actualiza su costo para el semáforo de margen. Lo que dejes vacío no cambia lo que ya hay.</p>
+    <p className="cl-muted">La plantilla trae los SKU vendidos que todavía no tienen costo, de mayor a menor venta.</p>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <button className="cl-btn" onClick={() => descargar("/api/pendientes/plantilla-costos", "costos_por_sku.xlsx").catch((e) => toast("error", e.mensaje))}>Descargar plantilla (SKU sin costo)</button>
+      <Selector texto="Subir costos y categorías" onFile={subir} ocupado={ocupado} primario />
+    </div>
+    {r && <p style={{ marginTop: 12 }}><strong>{r.nuevos}</strong> SKU nuevos, <strong>{r.actualizados}</strong> actualizados, <strong>{r.invalidos}</strong> con costo inválido (omitidos); <strong>{r.actualizados_en_catalogo_de_descuentos}</strong> también en el catálogo de descuentos.</p>}</>);
+}
+
+export default function Ventas({ inicial = "carga", onCambio }) {
+  const [sub, setSub] = useState(inicial); const [n, setN] = useState(0); const sube = () => { setN((x) => x + 1); onCambio && onCambio(); };
+  const S = [["carga", "Cargar ventas"], ["cargado", "Lo ya cargado"], ["almacenes", "Almacenes y base"], ["costos", "Costos y categorías"]];
   return (<>
     <div className="cl-tabs" role="tablist" style={{ marginBottom: 12 }}>{S.map(([k, t]) => <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)}>{t}</button>)}</div>
-    {sub === "carga" && <CargaVentas onListo={sube} />}{sub === "cargado" && <Cargado refresca={n} />}{sub === "almacenes" && <Almacenes refresca={n} onListo={sube} />}</>);
+    {sub === "carga" && <CargaVentas onListo={sube} />}{sub === "cargado" && <Cargado refresca={n} />}{sub === "almacenes" && <Almacenes refresca={n} onListo={sube} />}{sub === "costos" && <Costos onListo={sube} />}</>);
+}
+
+
+const NIV = { urgente: ["Urgente", "#b3261e", "#fbeae8"], atencion: ["Atención", "#b7791f", "#fdf3df"], pendiente: ["Pendiente", "#1d5fa8", "#e8eefa"] };
+const SUBS = { cargar: ["ventas", "carga", "Cargar ventas"], almacenes: ["ventas", "almacenes", "Subir base"], costos: ["ventas", "costos", "Cargar costos"], usuarios: ["usuarios", null, "Ir a usuarios"] };
+
+export function Pendientes({ ir, onCuenta }) {
+  const toast = useToast(); const [d, setD] = useState(null);
+  const cargar = useCallback(() => req("/api/pendientes").then((x) => { setD(x); onCuenta && onCuenta(x.total); }).catch((e) => toast("error", e.mensaje)), [toast, onCuenta]);
+  useEffect(() => { cargar(); }, [cargar]);
+  if (!d) return <Cargando />;
+  return (<>
+    <p>Lo que falta cargar o configurar para que los reportes estén completos. Se calcula con lo que hay en el sistema; al subir la información desaparece solo.</p>
+    {d.total === 0 && <p><strong>Todo al día.</strong></p>}
+    <div style={{ display: "grid", gap: 10 }}>{d.pendientes.map((p) => { const [t, c, bg] = NIV[p.nivel]; const a = SUBS[p.donde]; return (
+      <div key={p.clave} className="cl-card" style={{ borderLeft: `4px solid ${c}`, background: bg }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><b style={{ color: c }}>{t}</b><b>{p.titulo}</b></div>
+        <div style={{ marginTop: 4 }}>{p.detalle}</div>
+        {a && <button className="cl-btn" style={{ marginTop: 8 }} onClick={() => ir(a[0], a[1])}>{a[2]}</button>}
+      </div>); })}</div>
+    <button className="cl-btn cl-btn--ghost" style={{ marginTop: 12 }} onClick={cargar}>Actualizar</button></>);
 }
