@@ -38,11 +38,16 @@ export default function Rentabilidad({ ir }) {
       <Kpi t="Utilidad bruta estimada" v={m0(d.total.utilidad)} />
       <Kpi t="Margen bruto" v={p1(d.total.margen)} s="de la venta con costo" />
     </div>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12, marginTop: 16 }}>
-      {d.resumen.map((g) => <button key={g.clave} onClick={() => setF({ ...f, grupo: f.grupo === g.clave ? "" : g.clave })} aria-pressed={f.grupo === g.clave}
+    <div style={{ display: "grid", gridTemplateColumns: "28px 1fr 1fr", gridTemplateRows: "auto auto auto", gap: 12, marginTop: 16, alignItems: "stretch" }}>
+      <span />
+      <div className="cl-muted" style={{ textAlign: "center", fontSize: 13 }}>Margen bajo</div><div className="cl-muted" style={{ textAlign: "center", fontSize: 13 }}>Margen alto</div>
+      {[["Utilidad alta", ["volumen", "estrella"]], ["Utilidad baja", ["revisar", "joya"]]].map(([eje, claves]) => <React.Fragment key={eje}>
+        <div className="cl-muted" style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", textAlign: "center", fontSize: 13 }}>{eje}</div>
+        {claves.map((c) => d.resumen.find((g) => g.clave === c)).map((g) => <button key={g.clave} onClick={() => setF({ ...f, grupo: f.grupo === g.clave ? "" : g.clave })} aria-pressed={f.grupo === g.clave}
         style={{ textAlign: "left", cursor: "pointer", padding: 14, borderRadius: 8, background: COLOR[g.clave], border: `2px solid ${f.grupo === g.clave ? BORDE[g.clave] : "transparent"}` }}>
         <div style={{ fontWeight: 700 }}>{g.nombre} · {g.skus} SKU</div><div>{g.criterio}</div><div style={{ marginTop: 4 }}>{g.accion}</div>
         <div className="cl-muted" style={{ marginTop: 6, fontSize: 13 }}>{g.participacion != null ? `${g.participacion}% de la venta · ${g.participacion_utilidad}% de la utilidad · margen ${p1(g.margen)}` : "sin ventas"}</div></button>)}
+      </React.Fragment>)}
     </div>
     <p className="cl-muted" style={{ fontSize: 13 }}>Mismos 4 cuadrantes del forecast. Alta utilidad = {m0(d.umbrales.utilidad)} o más de utilidad bruta por SKU (cuartil superior). Alto margen = {p1(d.umbrales.margen)} o más (margen promedio ponderado). Toca un grupo para filtrar y otra vez para quitar el filtro.</p>
     {d.lecturas.length > 0 && <Bloque titulo="Lo importante"><ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{d.lecturas.map((l, i) => <li key={i}>{l}</li>)}</ul></Bloque>}
