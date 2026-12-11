@@ -7,6 +7,7 @@ import Nueva from "./Nueva.jsx";
 import Detalle from "./Detalle.jsx";
 import Tablero from "./Tablero.jsx";
 import Admin from "./Admin.jsx";
+import Reportes from "./Reportes.jsx";
 
 function Login({ onOk }) {
   const [u, setU] = useState(""); const [p, setP] = useState("");
@@ -57,11 +58,14 @@ function CambiarPassword({ onListo }) {
 function Shell({ yo, salir, resumen, recargarYo }) {
   const r = yo.rol;
   const links = [];
+  const verRep = ["admin", "consulta", "director_general", "director_comercial", "supervisor", "gerente", "sucursal"].includes(r);
+  if (["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Reportes"]);
   if (["sucursal", "gerente", "admin"].includes(r)) links.push(["/", "Mis solicitudes", resumen.rechazadas]);
   if (["gerente", "admin"].includes(r)) links.push(["/validar", "Por asignar %", resumen.por_validar]);
   if (["encargado", "admin"].includes(r)) links.push(["/aplicar", "Por aplicar", resumen.por_aplicar]);
   if (["admin", "consulta", "encargado", "gerente"].includes(r)) links.push(["/todas", r === "admin" || r === "consulta" ? "Solicitudes" : "Historial"]);
   if (["admin", "consulta", "gerente", "encargado"].includes(r)) links.push(["/tablero", "Tablero"]);
+  if (verRep && !["director_general", "director_comercial", "supervisor"].includes(r)) links.push(["/reportes", "Reportes"]);
   if (r === "admin") links.push(["/admin", "Administración"]);
   const inicio = links[0]?.[0] || "/";
   return (
@@ -85,6 +89,7 @@ function Shell({ yo, salir, resumen, recargarYo }) {
             <Route path="/aplicar" element={<Lista vista="aplicar" yo={yo} />} />
             <Route path="/todas" element={<Lista vista="todas" yo={yo} />} />
             <Route path="/solicitud/:id" element={<Detalle yo={yo} />} />
+            <Route path="/reportes" element={verRep ? <Reportes yo={yo} /> : <Navigate to="/" replace />} />
             <Route path="/tablero" element={<Tablero />} />
             <Route path="/admin" element={r === "admin" ? <Admin /> : <Navigate to="/" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
